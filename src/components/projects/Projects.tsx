@@ -56,6 +56,14 @@ export default function Projects() {
             duration: { min: 0.25, max: 0.5 },
             delay: 0.05,
             ease: "power2.out",
+          },
+          onLeave: () => {
+            // Hide Projects overlay when scrolling down to Contact
+            gsap.to(sectionRef.current, { autoAlpha: 0, duration: 0.3 });
+          },
+          onEnterBack: () => {
+            // Show Projects overlay when scrolling back up
+            gsap.to(sectionRef.current, { autoAlpha: 1, duration: 0.3 });
           }
         },
       });

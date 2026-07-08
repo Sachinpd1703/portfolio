@@ -1,9 +1,19 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 
 export default function DevelopmentSplash() {
+  const buttonRef = useLiquidGlass({
+    scale: -80,       // balanced displacement scale
+    chroma: 4,        // subtle chromatic aberration
+    border: 0.1,      // edge refraction boundary
+    blur: 3,          // background blur
+    saturate: 1.5,    // saturation boost
+    fallbackBlur: 8,  // fallback blur
+  }) as React.RefObject<HTMLButtonElement>;
+
   // Start as true so it's part of the initial HTML/Server-side render
   const [isVisible, setIsVisible] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -89,10 +99,11 @@ export default function DevelopmentSplash() {
                 I'm currently crafting this experience. Some sections might be incomplete, <strong>adjust screen size for better experience</strong>,but feel free to explore the progress.
               </p>
               <motion.button
+                ref={buttonRef}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={handleEnter}
-                className="mt-4 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-medium transition-colors shadow-lg shadow-blue-900/20"
+                className="mt-4 px-8 py-3 rounded-full border border-blue-500/20 bg-gradient-to-b from-blue-500/10 to-blue-600/5 text-white font-medium shadow-[0_4px_24px_rgba(37,99,235,0.25),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-4px_10px_rgba(255,255,255,0.05),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-colors duration-300 hover:from-blue-500/20 hover:to-blue-600/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Enter Portfolio
               </motion.button>

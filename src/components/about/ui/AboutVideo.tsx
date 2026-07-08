@@ -1,6 +1,7 @@
 // src/components/about/ui/AboutVideo.tsx
 import { Play } from "lucide-react";
 import { Capriola } from "next/font/google";
+import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import type { AboutVideoProps } from "../types/about.types";
 
 const capriola = Capriola({
@@ -13,6 +14,15 @@ export default function AboutVideo({
   frameRef,
   captionRef,
 }: AboutVideoProps) {
+  useLiquidGlass({
+    scale: -140,      // strong cinematic magnification bulge
+    chroma: 10,       // rich chromatic aberration prism fringe
+    border: 0.5,     // narrow border refraction
+    blur: 4,          // background blur
+    saturate: 1.8,    // high saturation boost for video background
+    fallbackBlur: 20, // robust fallback for Firefox/Safari
+  }, frameRef);
+
   return (
     <div
       ref={rootRef}
@@ -20,7 +30,7 @@ export default function AboutVideo({
     >
       <div
         ref={frameRef}
-        className="relative aspect-video w-full max-w-4xl overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 shadow-[0_30px_100px_rgba(8,47,73,0.38)] backdrop-blur-2xl"
+        className="relative aspect-video w-full max-w-4xl overflow-hidden rounded-[2rem] border border-cyan-300/20 bg-slate-950/15 shadow-[0_30px_100px_rgba(8,47,73,0.38),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-8px_20px_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.12)]"
       >
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(103,232,249,0.28),transparent_34%),linear-gradient(135deg,rgba(15,23,42,0.52),rgba(14,116,144,0.22),rgba(30,41,59,0.62))]" />
         <div className="absolute inset-x-6 top-6 flex items-center gap-2">

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { CircleUserRound, FileText, PlayCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import aboutMiniAvatar from "@/assets/about-mini-avtar.jpeg";
+import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import type {
   AboutFloatingMenuProps,
   AboutPersonality,
@@ -28,6 +29,15 @@ export default function AboutFloatingMenu({
   const [isExpanded, setIsExpanded] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
   const isMenuExpanded = isVisible && isExpanded;
+
+  const containerRef = useLiquidGlass({
+    scale: -140,      // strong magnification bulge at the edges
+    chroma: 8,        // vivid prism chromatic aberration fringe
+    border: 0.08,     // border refraction inset ratio
+    blur: 3,          // background blur
+    saturate: 1.6,    // rich backdrop saturation boost
+    fallbackBlur: 16, // frosted blur fallback for Safari/Firefox
+  }) as React.RefObject<HTMLDivElement>;
 
   // Prevent multiple delayed-close timers from stacking while the pointer moves.
   const clearCloseTimer = () => {
@@ -77,10 +87,11 @@ export default function AboutFloatingMenu({
 
   return (
     <div
+      ref={containerRef}
       id="about-floating-menu"
       aria-hidden={!isVisible}
       className={[
-        "fixed bottom-8 left-8 z-50 flex h-14 items-center overflow-hidden border border-cyan-300/40 bg-slate-950/70 text-white shadow-[0_0_34px_rgba(34,211,238,0.45)] backdrop-blur-xl transition-all duration-500 ease-out",
+        "fixed bottom-8 left-8 z-50 flex h-14 items-center overflow-hidden border border-cyan-300/20 bg-gradient-to-b from-slate-950/30 to-slate-950/50 text-white shadow-[0_4px_34px_rgba(34,211,238,0.35),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-8px_20px_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-500 ease-out",
         isVisible
           ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
           : "pointer-events-none translate-y-4 scale-95 opacity-0",

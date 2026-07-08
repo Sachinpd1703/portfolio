@@ -1,9 +1,9 @@
-// src/components/about/ui/AboutResume.tsx
 "use client";
 
 import { useState, useRef } from "react";
 import { Capriola } from "next/font/google";
 import { Download, ExternalLink, Briefcase, GraduationCap, ChevronDown } from "lucide-react";
+import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import type { AboutResumeProps } from "../types/about.types";
 
 const capriola = Capriola({
@@ -37,6 +37,15 @@ export default function AboutResume({
   detailsRef,
 }: AboutResumeProps) {
   
+  useLiquidGlass({
+    scale: -140,      // strong cinematic magnification bulge
+    chroma: 10,       // rich chromatic aberration prism fringe
+    border: 0.05,     // narrow border refraction
+    blur: 4,          // background blur
+    saturate: 1.8,    // high saturation boost
+    fallbackBlur: 20, // robust fallback for Firefox/Safari
+  }, panelRef);
+
   const [expandedCard, setExpandedCard] = useState<'experience' | 'skills' | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -73,7 +82,7 @@ export default function AboutResume({
           transform: `scale(${resumeControls.scale}) translate(${resumeControls.xOffset}px, ${resumeControls.yOffset}px)`,
           paddingTop: `${resumeControls.contentTopPadding}px`
         }}
-        className="w-full overflow-hidden rounded-[2.5rem] border border-white/20 border-2 shadow-[0_30px_100px_rgba(0,0,0,0.4)] p-8 md:px-16 md:pb-16"
+        className="w-full overflow-hidden rounded-[2.5rem] border border-cyan-300/20 bg-gradient-to-b from-slate-950/20 to-slate-950/40 shadow-[0_30px_100px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-8px_20px_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.12)] p-8 md:px-16 md:pb-16"
       >
         <div className="relative grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20 h-full">
 

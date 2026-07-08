@@ -48,6 +48,11 @@ export default function Navbar() {
           behavior: "smooth",
         });
       }
+    } else if (targetId === "contact") {
+      const contactSection = document.getElementById("contact-section");
+      if (contactSection) {
+        contactSection.scrollIntoView({ behavior: "smooth" });
+      }
     }
   };
 
@@ -80,6 +85,12 @@ export default function Navbar() {
         {/* CTA */}
         <button
           ref={buttonRef}
+          onClick={() => {
+            const contactSection = document.getElementById("contact-section");
+            if (contactSection) {
+              contactSection.scrollIntoView({ behavior: "smooth" });
+            }
+          }}
           className="rounded-full border border-white/10 bg-gradient-to-b from-white/10 to-white/5 px-6 py-2 text-sm font-semibold text-white shadow-[0_4px_24px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-4px_10px_rgba(255,255,255,0.05),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition duration-300 hover:scale-105 hover:from-white/15 hover:to-white/10 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         >
           Let&apos;s Talk

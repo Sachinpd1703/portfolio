@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 
 const navItems = [
-  { label: "Home", href: "#" },
-  { label: "Projects", href: "#projects" },
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", href: "#", targetId: "home" },
+  { label: "About", href: "#about", targetId: "about" },
+  { label: "Projects", href: "#projects", targetId: "projects" },
+  { label: "Contact", href: "#contact", targetId: "contact" },
 ];
 
 export default function Navbar() {
@@ -21,8 +21,38 @@ export default function Navbar() {
     fallbackBlur: 8,  // fallback blur for unsupported browsers
   }) as React.RefObject<HTMLButtonElement>;
 
+  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+    // Prevent default anchor hash navigation
+    e.preventDefault();
+
+    if (targetId === "home") {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    } else if (targetId === "about") {
+      const aboutSection = document.getElementById("about-section");
+      if (aboutSection) {
+        aboutSection.scrollIntoView({ behavior: "smooth" });
+      }
+    } else if (targetId === "projects") {
+      const aboutSection = document.getElementById("about-section");
+      if (aboutSection) {
+        const rect = aboutSection.getBoundingClientRect();
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        const aboutTop = rect.top + scrollTop;
+        
+        // Scroll exactly to where Projects section transition starts (40% / 2000px into About pin)
+        window.scrollTo({
+          top: aboutTop + 2000,
+          behavior: "smooth",
+        });
+      }
+    }
+  };
+
   return (
-    <header className="fixed top-0 left-0 z-999 w-full">
+    <header className="fixed top-0 left-0 z-[999] w-full">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
         
         {/* Logo */}
@@ -39,6 +69,7 @@ export default function Navbar() {
             <Link
               key={item.label}
               href={item.href}
+              onClick={(e) => handleScroll(e, item.targetId)}
               className="text-sm font-medium text-white/80 transition hover:text-white"
             >
               {item.label}

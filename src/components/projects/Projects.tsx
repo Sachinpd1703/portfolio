@@ -4,11 +4,18 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import ScrollTrigger from "gsap/dist/ScrollTrigger";
+import Project1 from "./Project1";
+import Project2 from "./Project2";
+import Project3 from "./Project3";
 
 export default function Projects() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const slideContainerRef = useRef<HTMLDivElement>(null);
-  const scrollWrapperRef = useRef<HTMLDivElement>(null);
+  
+  // Refs for each project panel
+  const panel1Ref = useRef<HTMLDivElement>(null);
+  const panel2Ref = useRef<HTMLDivElement>(null);
+  const panel3Ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Register ScrollTrigger if not already done globally
@@ -16,12 +23,14 @@ export default function Projects() {
 
     // Use gsap.context for safe React cleanup
     const ctx = gsap.context(() => {
-      // Grab all the individual project panels
-      const panels = gsap.utils.toArray(".project-panel");
-
-      // Initial state: hidden and container to the right
+      // Initial state: hidden and container in place
       gsap.set(sectionRef.current, { autoAlpha: 0 });
-      gsap.set(slideContainerRef.current, { x: "100%" });
+      gsap.set(slideContainerRef.current, { x: 0 });
+
+      // Position panels: all panels start off-screen to the right
+      gsap.set(panel1Ref.current, { x: "100vw", scale: 1, opacity: 1, transformOrigin: "left center" });
+      gsap.set(panel2Ref.current, { x: "100vw", scale: 1, opacity: 1, transformOrigin: "left center" });
+      gsap.set(panel3Ref.current, { x: "100vw", scale: 1, opacity: 1, transformOrigin: "left center" });
 
       // Master timeline for the entire Projects sequence
       // We use the same trigger as About to stay perfectly in sync
@@ -33,26 +42,71 @@ export default function Projects() {
           scrub: 1,
           // Match the About section end (5000px)
           end: "+=5000", 
+          snap: {
+            snapTo: (value) => {
+              if (value < 0.4) {
+                return value; // Keep smooth scrolling for About section tabs
+              }
+              // Snapping thresholds: 0.4 (About ends), 0.6 (Panel 1 active), 0.8 (Panel 2 active), 1.0 (Panel 3 active)
+              const points = [0.4, 0.6, 0.8, 1.0];
+              return points.reduce((prev, curr) => 
+                Math.abs(curr - value) < Math.abs(prev - value) ? curr : prev
+              );
+            },
+            duration: { min: 0.25, max: 0.5 },
+            delay: 0.05,
+            ease: "power2.out",
+          }
         },
       });
 
       // Stage 1: Interaction Window (Wait 2000px)
       tl.to({}, { duration: 2 }); 
 
-      // Stage 2: Slide the entire section in from the right (1000px)
-      tl.to(sectionRef.current, { autoAlpha: 1, duration: 0.01 })
-        .to(slideContainerRef.current, {
+      // Stage 2: Fade the Projects container in and slide Panel 1 in from the right (1000px)
+      tl.to(sectionRef.current, { autoAlpha: 1, duration: 0.2 })
+        .to(panel1Ref.current, {
           x: 0,
           ease: "none",
-          duration: 0.99, 
-        });
+          duration: 1, 
+        }, "-=0.2");
 
-      // Stage 3: Panning through the individual project panels (2000px)
-      tl.to(panels, {
-        xPercent: -100 * (panels.length - 1),
-        ease: "none",
-        duration: 2, 
-      });
+      // Stage 3: Transition Panel 1 -> Panel 2 (1000px)
+      // Panel 1 shrinks a little bit while Panel 2 slides on top of it
+      tl.addLabel("panel2_enter")
+        .to(panel1Ref.current, {
+          scale: 0.92,
+          opacity: 0.6,
+          ease: "none",
+          duration: 1,
+        }, "panel2_enter")
+        .to(panel2Ref.current, {
+          x: 0,
+          ease: "none",
+          duration: 1,
+        }, "panel2_enter");
+
+      // Stage 4: Transition Panel 2 -> Panel 3 (1000px)
+      // Panel 2 shrinks a little bit while Panel 3 slides on top of it.
+      // Panel 1 recedes further and fades out.
+      tl.addLabel("panel3_enter")
+        .to(panel2Ref.current, {
+          scale: 0.92,
+          opacity: 0.6,
+          ease: "none",
+          duration: 1,
+        }, "panel3_enter")
+        .to(panel1Ref.current, {
+          scale: 0.85,
+          opacity: 0,
+          ease: "none",
+          duration: 1,
+        }, "panel3_enter")
+        .to(panel3Ref.current, {
+          x: 0,
+          ease: "none",
+          duration: 1,
+        }, "panel3_enter");
 
     }, sectionRef);
 
@@ -70,30 +124,33 @@ export default function Projects() {
           pointer-events-auto restores interaction once this layer slides in. */}
       <div 
         ref={slideContainerRef}
-        className="pointer-events-auto h-full w-full bg-slate-900"
+        className="pointer-events-auto h-full w-full bg-[#0f2854] relative overflow-hidden"
       >
-        {/* 3. The Horizontal Track: Contains all the panels */}
+        
+        {/* Panel 1 */}
         <div 
-          ref={scrollWrapperRef} 
-          className="flex h-full w-[300vw]"
+          ref={panel1Ref}
+          className="absolute inset-0 h-full w-full transform-gpu"
         >
-          
-          {/* Panel 1 */}
-          <div className="project-panel flex h-screen w-screen items-center justify-center border-r border-white/10 bg-[#17243e]">
-            <h1 className="text-5xl font-bold text-white">Project 1: FocusFlow</h1>
-          </div>
-
-          {/* Panel 2 */}
-          <div className="project-panel flex h-screen w-screen items-center justify-center border-r border-white/10 bg-[#1e2d4a]">
-            <h1 className="text-5xl font-bold text-white">Project 2: Suggapanchhi</h1>
-          </div>
-
-          {/* Panel 3 */}
-          <div className="project-panel flex h-screen w-screen items-center justify-center bg-[#17243e]">
-            <h1 className="text-5xl font-bold text-white">Project 3: MetaGuard</h1>
-          </div>
-
+          <Project1 />
         </div>
+
+        {/* Panel 2 */}
+        <div 
+          ref={panel2Ref}
+          className="absolute inset-0 h-full w-full transform-gpu"
+        >
+          <Project2 />
+        </div>
+
+        {/* Panel 3 */}
+        <div 
+          ref={panel3Ref}
+          className="absolute inset-0 h-full w-full transform-gpu"
+        >
+          <Project3 />
+        </div>
+
       </div>
     </section>
   );

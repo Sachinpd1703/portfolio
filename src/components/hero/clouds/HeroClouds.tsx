@@ -72,7 +72,7 @@ export default function HeroClouds({ baseY }: HeroCloudsProps) {
   useEffect(() => {
     springX.set(BASE_X + moveX);
     springY.set(BASE_Y + moveY);
-  }, [moveX, moveY, springX, springY]);
+  }, [moveX, moveY, springX, springY, BASE_X, BASE_Y]);
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">

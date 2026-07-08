@@ -29,7 +29,6 @@ export default function About() {
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const hasEnteredRef = useRef(false);
-  const menuVisibleRef = useRef(false);
   const activeTimelineRef = useRef<gsap.core.Timeline | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -169,8 +168,10 @@ export default function About() {
       return;
     }
 
+    const currentRoot = rootRef.current;
+
     // Explicit, highly-visible Exit Animation
-    gsap.to(rootRef.current, {
+    gsap.to(currentRoot, {
       y: 40,               // Drops down
       opacity: 0,          // Fades out
       scale: 0.95,         // Shrinks slightly
@@ -188,7 +189,7 @@ export default function About() {
 
     return () => {
       isCancelled = true;
-      gsap.killTweensOf(rootRef.current);
+      gsap.killTweensOf(currentRoot);
     };
   }, [activePersonality, renderedPersonality, hasEntered]);
 

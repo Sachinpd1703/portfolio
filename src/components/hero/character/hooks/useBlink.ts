@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { BlinkFrame, BlinkState, EyeSide } from "../types";
+import type { BlinkFrame, BlinkState } from "../types";
 
 // ─── Manual timing adjustment ─────────────────────────────────────────────────
 // Edit these values to tune the blink feel.
@@ -25,7 +25,7 @@ export type BlinkConfig = Partial<typeof BLINK_CONFIG>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-const sides: EyeSide[] = ["left", "right"];
+
 
 function randomBetween(min: number, max: number) {
   return min + Math.random() * (max - min);

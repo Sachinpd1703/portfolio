@@ -12,7 +12,6 @@ const capriola = Capriola({
 export default function AboutVideo({
   rootRef,
   frameRef,
-  captionRef,
 }: AboutVideoProps) {
   useLiquidGlass({
     scale: -140,      // strong cinematic magnification bulge

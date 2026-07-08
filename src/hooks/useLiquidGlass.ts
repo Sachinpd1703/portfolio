@@ -35,7 +35,7 @@ function isSupportedBrowser(): boolean {
     if (!ctx) return false;
     ctx.getImageData(0, 0, 1, 1);
     return true;
-  } catch (_) {
+  } catch {
     return false;
   }
 }
@@ -182,33 +182,32 @@ function resolveRadius(el: HTMLElement, w: number, h: number, override?: number 
   return raw.trim().endsWith("%") ? (v / 100) * Math.min(w, h) : v;
 }
 
-export function useLiquidGlass(
+export function useLiquidGlass<T extends HTMLElement = HTMLElement>(
   options: LiquidGlassOptions = {},
-  externalRef?: React.RefObject<any> | React.MutableRefObject<any>
+  externalRef?: React.RefObject<T | null> | React.MutableRefObject<T | null>
 ) {
-  const localRef = useRef<HTMLElement | null>(null);
+  const {
+    scale = -112,
+    chroma = 6,
+    border = 0.07,
+    mapBlur = 12,
+    blur = 3,
+    saturate = 1.5,
+    radius = null,
+    fallbackBlur = 16,
+  } = options;
+
+  const localRef = useRef<T | null>(null);
   const elementRef = externalRef || localRef;
 
   useEffect(() => {
     const el = elementRef.current;
     if (!el) return;
 
-    const o = {
-      scale: -112,
-      chroma: 6,
-      border: 0.07,
-      mapBlur: 12,
-      blur: 3,
-      saturate: 1.5,
-      radius: null,
-      fallbackBlur: 16,
-      ...options,
-    };
-
     const supported = isSupportedBrowser();
 
     if (!supported) {
-      const frosted = `blur(${o.fallbackBlur}px) saturate(${o.saturate})`;
+      const frosted = `blur(${fallbackBlur}px) saturate(${saturate})`;
       el.style.backdropFilter = frosted;
       el.style.setProperty("-webkit-backdrop-filter", frosted);
       el.classList.add("lg-fallback");
@@ -220,21 +219,21 @@ export function useLiquidGlass(
     }
 
     const id = `lg-filter-${++uid}`;
-    const scales = [o.scale, o.scale + o.chroma, o.scale + 2 * o.chroma];
+    const scales = [scale, scale + chroma, scale + 2 * chroma];
     const parts = buildFilter(id, scales);
 
     const refresh = () => {
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       if (!w || !h) return;
-      const radius = resolveRadius(el, w, h, o.radius);
-      parts.feImage.setAttribute("href", makeMap(w, h, radius, o.border, o.mapBlur));
+      const r = resolveRadius(el, w, h, radius);
+      parts.feImage.setAttribute("href", makeMap(w, h, r, border, mapBlur));
       parts.feImage.setAttribute("width", String(w));
       parts.feImage.setAttribute("height", String(h));
     };
 
     refresh();
-    el.style.backdropFilter = `url(#${id}) blur(${o.blur}px) saturate(${o.saturate})`;
+    el.style.backdropFilter = `url(#${id}) blur(${blur}px) saturate(${saturate})`;
 
     let animationFrameId: number | null = null;
     const ro = new ResizeObserver(() => {
@@ -259,14 +258,14 @@ export function useLiquidGlass(
     };
   }, [
     elementRef,
-    options.scale,
-    options.chroma,
-    options.border,
-    options.mapBlur,
-    options.blur,
-    options.saturate,
-    options.radius,
-    options.fallbackBlur,
+    scale,
+    chroma,
+    border,
+    mapBlur,
+    blur,
+    saturate,
+    radius,
+    fallbackBlur,
   ]);
 
   return elementRef;

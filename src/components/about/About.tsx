@@ -73,7 +73,7 @@ export default function About() {
       ScrollTrigger.create({
         trigger: sectionRef.current,
         start: "top top",
-        end: "+=5000", 
+        end: "+=6000", 
         pin: true,
         // Scrolling DOWN into About
         onEnter: () => {

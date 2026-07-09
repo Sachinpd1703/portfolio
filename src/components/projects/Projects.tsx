@@ -40,15 +40,15 @@ export default function Projects() {
           start: "top top",
           pin: false, // About component handles the pin
           scrub: 1,
-          // Match the About section end (5000px)
-          end: "+=5000", 
+          // Match the About section end (6000px)
+          end: "+=6000", 
           snap: {
             snapTo: (value) => {
-              if (value < 0.4) {
+              if (value < 0.333) {
                 return value; // Keep smooth scrolling for About section tabs
               }
-              // Snapping thresholds: 0.4 (About ends), 0.6 (Panel 1 active), 0.8 (Panel 2 active), 1.0 (Panel 3 active)
-              const points = [0.4, 0.6, 0.8, 1.0];
+              // Snapping thresholds: 0.333 (About ends), 0.5 (Panel 1 active), 0.667 (Panel 2 active), 0.833 (Panel 3 active), 1.0 (Fade out ends)
+              const points = [0.333, 0.5, 0.667, 0.833, 1.0];
               return points.reduce((prev, curr) => 
                 Math.abs(curr - value) < Math.abs(prev - value) ? curr : prev
               );
@@ -56,14 +56,6 @@ export default function Projects() {
             duration: { min: 0.25, max: 0.5 },
             delay: 0.05,
             ease: "power2.out",
-          },
-          onLeave: () => {
-            // Hide Projects overlay when scrolling down to Contact
-            gsap.to(sectionRef.current, { autoAlpha: 0, duration: 0.3 });
-          },
-          onEnterBack: () => {
-            // Show Projects overlay when scrolling back up
-            gsap.to(sectionRef.current, { autoAlpha: 1, duration: 0.3 });
           }
         },
       });
@@ -113,8 +105,16 @@ export default function Projects() {
         .to(panel3Ref.current, {
           x: 0,
           ease: "none",
-          duration: 1,
+          duration: 1, 
         }, "panel3_enter");
+
+      // Stage 5: Fade Projects section out completely (1000px)
+      // This ensures Projects is hidden before the About pin ends and Contact is scrolled to
+      tl.to(sectionRef.current, {
+        autoAlpha: 0,
+        ease: "none",
+        duration: 1,
+      });
 
     }, sectionRef);
 

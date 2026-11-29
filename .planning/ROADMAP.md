@@ -27,10 +27,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. While `DevelopmentSplash` is open, page scrolling is cleanly locked and resumes smoothly immediately after dismissing the splash screen without overflow style glitches or scroll drift.
   3. Clicking `Home`, `About`, `Projects`, `Contact`, or `Let's Talk` in `Navbar` scrolls smoothly to the accurate target position from anywhere on the page, including while sections are pinned.
   4. All scroll-driven components subscribe to a single shared `gsap/ScrollTrigger` ESM registration with no duplicate registries or stale trigger offsets.
-**Plans**: 2 plans
+**Plans**: 1/2 plans executed
 
 Plans:
-- [ ] 01-01-PLAN.md — Unify Lenis 1.3.23 + GSAP ScrollTrigger ESM runtime and race-free DevelopmentSplash scroll lock
+- [x] 01-01-PLAN.md — Unify Lenis 1.3.23 + GSAP ScrollTrigger ESM runtime and race-free DevelopmentSplash scroll lock
 - [ ] 01-02-PLAN.md — Consolidate ScrollTrigger consumers onto @/lib/gsap and migrate Navbar.tsx to pin-safe Lenis navigation
 **UI hint**: yes
 
@@ -65,6 +65,6 @@ Phases execute in numeric order: 1 → 2 → 3
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Scroll Foundation & Navigation | 0/0 | Not started | - |
+| 1. Scroll Foundation & Navigation | 1/2 | In Progress | - |
 | 2. Scroll Choreography & Horizontal Projects | 0/0 | Not started | - |
 | 3. Rendering & Frontend Optimization | 0/0 | Not started | - |

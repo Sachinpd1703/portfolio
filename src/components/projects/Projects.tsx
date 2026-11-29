@@ -2,13 +2,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import ScrollTrigger from "gsap/dist/ScrollTrigger";
+import { gsap } from "@/lib/gsap";
+import { useScrollContext } from "@/components/providers/ScrollProvider";
 import Project1 from "./Project1";
 import Project2 from "./Project2";
 import Project3 from "./Project3";
 
 export default function Projects() {
+  const { isProgrammaticNavRef } = useScrollContext();
   const sectionRef = useRef<HTMLDivElement>(null);
   const slideContainerRef = useRef<HTMLDivElement>(null);
   
@@ -18,9 +19,6 @@ export default function Projects() {
   const panel3Ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Register ScrollTrigger if not already done globally
-    gsap.registerPlugin(ScrollTrigger);
-
     // Use gsap.context for safe React cleanup
     const ctx = gsap.context(() => {
       // Initial state: hidden and container in place
@@ -36,6 +34,7 @@ export default function Projects() {
       // We use the same trigger as About to stay perfectly in sync
       const tl = gsap.timeline({
         scrollTrigger: {
+          id: "projects-sequence",
           trigger: "#about-section", // Target the About section trigger
           start: "top top",
           pin: false, // About component handles the pin
@@ -44,8 +43,8 @@ export default function Projects() {
           end: "+=6000", 
           snap: {
             snapTo: (value) => {
-              if (value < 0.333) {
-                return value; // Keep smooth scrolling for About section tabs
+              if (isProgrammaticNavRef.current || value < 0.333) {
+                return value; // Bypass snap during programmatic nav or About tabs window
               }
               // Snapping thresholds: 0.333 (About ends), 0.5 (Panel 1 active), 0.667 (Panel 2 active), 0.833 (Panel 3 active), 1.0 (Fade out ends)
               const points = [0.333, 0.5, 0.667, 0.833, 1.0];
@@ -119,7 +118,7 @@ export default function Projects() {
     }, sectionRef);
 
     return () => ctx.revert(); // Cleanup on unmount
-  }, []);
+  }, [isProgrammaticNavRef]);
 
   return (
     // 1. The Pinned Container: Fixed inset-0 to stay on top of the pinned About section.

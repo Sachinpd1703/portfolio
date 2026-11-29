@@ -8,8 +8,8 @@
 ### Scroll Foundation & Navigation
 
 - [x] **SCRL-01**: User experiences unified Lenis smooth scrolling powered by `lenis` (`^1.3.23`) exposed via React Context, with deprecated `@studio-freight/lenis` uninstalled
-- [ ] **SCRL-02**: All GSAP ScrollTrigger consumers import from a single `gsap/ScrollTrigger` ESM path and register once without duplicate registries or dead triggers
-- [ ] **SCRL-03**: Navbar links (`Home`, `About`, `Projects`, `Contact`, and `Let's Talk`) scroll smoothly via `lenis.scrollTo` and accurate ScrollTrigger/section targets from any scroll position, including while sections are pinned
+- [x] **SCRL-02**: All GSAP ScrollTrigger consumers import from a single `gsap/ScrollTrigger` ESM path and register once without duplicate registries or dead triggers
+- [x] **SCRL-03**: Navbar links (`Home`, `About`, `Projects`, `Contact`, and `Let's Talk`) scroll smoothly via `lenis.scrollTo` and accurate ScrollTrigger/section targets from any scroll position, including while sections are pinned
 - [x] **SCRL-04**: `DevelopmentSplash` scroll lock cleanly pauses and resumes Lenis and body scroll via CSS class state without `style.overflow = "unset"` or `normalizeScroll` races
 
 ### Scroll Choreography & Responsive Experience
@@ -47,8 +47,8 @@
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | SCRL-01 | Phase 1 | Complete |
-| SCRL-02 | Phase 1 | Pending |
-| SCRL-03 | Phase 1 | Pending |
+| SCRL-02 | Phase 1 | Complete |
+| SCRL-03 | Phase 1 | Complete |
 | SCRL-04 | Phase 1 | Complete |
 | CHOR-01 | Phase 2 | Pending |
 | CHOR-02 | Phase 2 | Pending |

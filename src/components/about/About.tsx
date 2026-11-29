@@ -1,9 +1,9 @@
-// src/components/about/about.tsx
+// src/components/about/About.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { useScrollContext } from "@/components/providers/ScrollProvider";
 import HeroClouds from "@/components/hero/clouds/HeroClouds";
 import BackgroundAbout from "./BackgroundAbout";
 import AboutFloatingMenu from "./AboutFloatingMenu";
@@ -17,9 +17,8 @@ import AboutResume from "./ui/AboutResume";
 import AboutSplit from "./ui/AboutSplit";
 import AboutVideo from "./ui/AboutVideo";
 
-let isScrollTriggerRegistered = false;
-
 export default function About() {
+  const { isProgrammaticNavRef } = useScrollContext();
   const [activePersonality, setActivePersonality] =
     useState<AboutPersonality>("split");
   const [renderedPersonality, setRenderedPersonality] =
@@ -44,11 +43,6 @@ export default function About() {
     if (typeof window === "undefined") return;
 
     const context = gsap.context(() => {
-      if (!isScrollTriggerRegistered) {
-        gsap.registerPlugin(ScrollTrigger);
-        isScrollTriggerRegistered = true;
-      }
-
       if (!sectionRef.current) return;
 
       // --- SCROLL ENTRY / EXIT ANIMATIONS ---
@@ -62,7 +56,8 @@ export default function About() {
         start: "top top",
         end: "bottom top",
         snap: {
-          snapTo: [0, 1],
+          snapTo: (value) =>
+            isProgrammaticNavRef.current ? value : value >= 0.5 ? 1 : 0,
           duration: { min: 0.5, max: 0.8 },
           delay: 0.1,
           ease: "power1.inOut",
@@ -71,9 +66,10 @@ export default function About() {
 
       // 2. Main About Interaction & Pinning
       ScrollTrigger.create({
+        id: "about-pin",
         trigger: sectionRef.current,
         start: "top top",
-        end: "+=6000", 
+        end: "+=6000",
         pin: true,
         // Scrolling DOWN into About
         onEnter: () => {
@@ -93,13 +89,13 @@ export default function About() {
             gsap.fromTo(
               "#about-floating-menu",
               { boxShadow: "0px 0px 0px rgba(34,211,238,0)" },
-              { 
-                boxShadow: "0px 0px 40px rgba(34,211,238,0.8)", 
-                yoyo: true, 
-                repeat: 3, 
-                duration: 0.2, 
-                ease: "power2.out" 
-              }
+              {
+                boxShadow: "0px 0px 40px rgba(34,211,238,0.8)",
+                yoyo: true,
+                repeat: 3,
+                duration: 0.2,
+                ease: "power2.out",
+              },
             );
           }
         },
@@ -111,29 +107,45 @@ export default function About() {
           // User scrolled back up! Fix the stuck storm wipe!
           if (stormTriggered) {
             stormTriggered = false;
-            if (stormTl) stormTl.kill(); 
-            gsap.to("#storm-wipe", { opacity: 0, scale: 0, duration: 0.5, ease: "power2.out" });
+            if (stormTl) stormTl.kill();
+            gsap.to("#storm-wipe", {
+              opacity: 0,
+              scale: 0,
+              duration: 0.5,
+              ease: "power2.out",
+            });
           }
         },
         onLeave: () => {
           // Reverse the animation smoothly to hide it
           activeTimelineRef.current?.timeScale(1.5).reverse();
 
+          if (isProgrammaticNavRef.current) return;
+
           // Trigger the Storm Wipe transition as we leave
           if (!stormTriggered) {
             stormTriggered = true;
             stormTl = gsap.timeline();
-            stormTl.to("#storm-wipe", {
-              opacity: 1,
-              scale: 150, 
-              duration: 1.2,
-              ease: "expo.inOut"
-            }, 0)
-            .to("#storm-wipe", {
-              opacity: 0,
-              duration: 0.8,
-              ease: "power2.inOut"
-            }, "+=0.2"); 
+            stormTl
+              .to(
+                "#storm-wipe",
+                {
+                  opacity: 1,
+                  scale: 150,
+                  duration: 1.2,
+                  ease: "expo.inOut",
+                },
+                0,
+              )
+              .to(
+                "#storm-wipe",
+                {
+                  opacity: 0,
+                  duration: 0.8,
+                  ease: "power2.inOut",
+                },
+                "+=0.2",
+              );
           }
         },
         // Scrolling UP away from About (Back to Hero)
@@ -142,19 +154,13 @@ export default function About() {
           hasPulsed = false; // Reset pulse so it can trigger again next time
         },
       });
-
-      ScrollTrigger.create({
-        trigger: sectionRef.current,
-        start: "top bottom",
-        end: "bottom top",
-      });
     }, sectionRef);
 
     return () => {
       activeTimelineRef.current?.kill();
       context.revert();
     };
-  }, []);
+  }, [isProgrammaticNavRef]);
 
   // --- TAB SWITCHING EXIT ANIMATION ---
   useEffect(() => {

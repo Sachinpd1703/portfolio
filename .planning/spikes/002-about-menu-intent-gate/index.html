@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spike 002 — AboutFloatingMenu Scroll-Intent Gate & Lifecycle</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #060b19;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      position: relative;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    #hero-section { background: radial-gradient(circle at 50% 35%, #16336d 0%, #060b19 75%); }
+    #about-section { background: radial-gradient(circle at 50% 50%, #0f2854 0%, #071126 80%); }
+    #projects-section { background: #0c1f42; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); margin-bottom: 0.75rem; }
+    p { max-width: 58ch; text-align: center; color: #94a3b8; line-height: 1.6; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      margin-bottom: 1rem;
+    }
+    .tab-stage {
+      margin-top: 1.5rem;
+      padding: 1.5rem 2rem;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      min-width: min(90vw, 520px);
+      text-align: center;
+    }
+    .progress-bar-wrap {
+      margin-top: 1rem;
+      width: min(80vw, 380px);
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8);
+    }
+
+    /* Floating Menu */
+    #about-floating-menu {
+      position: fixed;
+      bottom: 2rem;
+      left: 2rem;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(15, 40, 84, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.92);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #about-floating-menu.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    #about-floating-menu .menu-tabs {
+      display: flex;
+      gap: 0.35rem;
+      overflow: hidden;
+      max-width: 0;
+      opacity: 0;
+      transition: max-width 0.35s ease, opacity 0.25s ease;
+    }
+    #about-floating-menu.expanded .menu-tabs {
+      max-width: 280px;
+      opacity: 1;
+    }
+    .menu-btn {
+      background: rgba(255,255,255,0.1);
+      color: #e2e8f0;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.45rem 0.85rem;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .menu-btn.active {
+      background: #22d3ee;
+      color: #031122;
+    }
+
+    .hud {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      width: 340px;
+      background: rgba(8, 15, 34, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 0.9rem;
+      font-size: 12px;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+    .hud h3 { font-size: 13px; color: #38bdf8; margin-bottom: 0.5rem; }
+    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.75rem; margin-bottom: 0.6rem; }
+    .hud-log {
+      max-height: 150px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      background: rgba(0,0,0,0.35);
+      padding: 0.5rem;
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      line-height: 1.45;
+    }
+    .hud-actions { display: flex; gap: 0.5rem; }
+    .hud button {
+      background: #0ea5e9;
+      color: #031122;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .hud button.secondary { background: rgba(255,255,255,0.12); color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <div class="hud" aria-live="polite">
+    <h3>Spike 002 — Forensic Menu & Pin HUD</h3>
+    <div class="hud-grid">
+      <div>About Prog: <strong id="hud-prog">0%</strong></div>
+      <div>Menu Vis: <strong id="hud-vis">false</strong></div>
+      <div>Expanded: <strong id="hud-exp">false</strong></div>
+      <div>Active Tab: <strong id="hud-tab">split</strong></div>
+    </div>
+    <div class="hud-log" id="hud-log"></div>
+    <div class="hud-actions">
+      <button id="btn-top">Reset Top</button>
+      <button id="btn-export" class="secondary">Export JSON</button>
+    </div>
+  </div>
+
+  <div id="about-floating-menu" role="toolbar" aria-label="About views">
+    <button class="menu-btn" id="menu-toggle">Menu</button>
+    <div class="menu-tabs">
+      <button class="menu-btn active" data-tab="split">Split</button>
+      <button class="menu-btn" data-tab="resume">Resume</button>
+      <button class="menu-btn" data-tab="video">Video</button>
+    </div>
+  </div>
+
+  <section id="hero-section">
+    <span class="badge">SECTION 1 — HERO</span>
+    <h1>Hero Section</h1>
+    <p>Scroll past ~50% to auto-glide into About and stop. Notice `AboutFloatingMenu` stays hidden while in Hero.</p>
+  </section>
+
+  <section id="about-section">
+    <span class="badge">SECTION 2 — ABOUT (PINNED INTENT GATE)</span>
+    <h1>About Section</h1>
+    <p>On entry, `AboutFloatingMenu` appears collapsed. When you scroll further (~25% of pin progress), the menu expands and pulses once before continued scrolling advances into Projects. Leaving upward or downward hides the menu cleanly.</p>
+    <div class="tab-stage">
+      <strong id="tab-title">Active Personality: Split View</strong>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="about-progress-fill"></div></div>
+    </div>
+  </section>
+
+  <section id="projects-section">
+    <span class="badge">SECTION 3 — PROJECTS</span>
+    <h1>Projects Section</h1>
+    <p>`AboutFloatingMenu` must be completely hidden here (`visible: false, expanded: false`). Scroll back up into About to verify it reappears and resets cleanly.</p>
+  </section>
+
+  <script src="../../../node_modules/lenis/dist/lenis.min.js"></script>
+  <script src="../../../node_modules/gsap/dist/gsap.min.js"></script>
+  <script src="../../../node_modules/gsap/dist/ScrollTrigger.min.js"></script>
+  <script>
+    (function () {
+      gsap.registerPlugin(ScrollTrigger);
+
+      const events = [];
+      const logEl = document.getElementById("hud-log");
+      const progEl = document.getElementById("hud-prog");
+      const visEl = document.getElementById("hud-vis");
+      const expEl = document.getElementById("hud-exp");
+      const tabEl = document.getElementById("hud-tab");
+      const fillEl = document.getElementById("about-progress-fill");
+      const menuEl = document.getElementById("about-floating-menu");
+      const tabTitleEl = document.getElementById("tab-title");
+
+      let isMenuVisible = false;
+      let isExpanded = false;
+      let hasOpenedOnScroll = false;
+      let collapseTimer = null;
+
+      function logEvent(tag, msg, meta = {}) {
+        events.push({ ts: new Date().toISOString(), tag, msg, ...meta });
+        const line = document.createElement("div");
+        line.textContent = `[${tag}] ${msg}`;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function setMenuVisible(next) {
+        isMenuVisible = next;
+        visEl.textContent = String(next);
+        menuEl.classList.toggle("visible", next);
+        if (!next) {
+          setMenuExpanded(false);
+        }
+      }
+
+      function setMenuExpanded(next) {
+        isExpanded = next;
+        expEl.textContent = String(next);
+        menuEl.classList.toggle("expanded", next);
+      }
+
+      const lenis = new Lenis({ duration: 0.9, smoothWheel: true });
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((time) => lenis.raf(time * 1000));
+      gsap.ticker.lagSmoothing(0);
+
+      let isSnapping = false;
+      let isCooldown = false;
+      let hasSnappedDown = false;
+      lenis.on("virtual-scroll", () => (isSnapping || isCooldown ? false : undefined));
+
+      ScrollTrigger.create({
+        trigger: "#hero-section",
+        start: "top top",
+        end: "bottom top",
+        onUpdate: (self) => {
+          if (self.direction === -1 && self.progress < 0.35 && hasSnappedDown) {
+            hasSnappedDown = false;
+          }
+          if (self.direction === 1 && self.progress >= 0.48 && !hasSnappedDown && !isSnapping) {
+            hasSnappedDown = true;
+            isSnapping = true;
+            lenis.scrollTo("#about-section", {
+              lock: true,
+              duration: 0.85,
+              onComplete: () => {
+                isSnapping = false;
+                isCooldown = true;
+                lenis.stop();
+                setTimeout(() => {
+                  isCooldown = false;
+                  lenis.start();
+                }, 320);
+              },
+            });
+          }
+        },
+      });
+
+      ScrollTrigger.create({
+        id: "about-pin",
+        trigger: "#about-section",
+        start: "top top",
+        end: "+=1400",
+        pin: true,
+        onEnter: () => {
+          setMenuVisible(true);
+          hasOpenedOnScroll = false;
+          logEvent("ABOUT_ENTER", "Entered About downward — menu visible (collapsed)");
+        },
+        onEnterBack: () => {
+          setMenuVisible(true);
+          hasOpenedOnScroll = false;
+          logEvent("ABOUT_ENTER_BACK", "Re-entered About from Projects — menu visible");
+        },
+        onUpdate: (self) => {
+          progEl.textContent = Math.round(self.progress * 100) + "%";
+          fillEl.style.width = Math.round(self.progress * 100) + "%";
+
+          if (self.direction === 1 && self.progress >= 0.25 && !hasOpenedOnScroll) {
+            hasOpenedOnScroll = true;
+            setMenuExpanded(true);
+            clearTimeout(collapseTimer);
+            gsap.fromTo(
+              menuEl,
+              { boxShadow: "0px 0px 0px rgba(34,211,238,0)" },
+              { boxShadow: "0px 0px 32px rgba(34,211,238,0.85)", yoyo: true, repeat: 3, duration: 0.18, ease: "power2.out" }
+            );
+            logEvent("MENU_INTENT_OPEN", "Scroll intent >=25% opened & pulsed AboutFloatingMenu");
+            collapseTimer = setTimeout(() => {
+              if (isMenuVisible) setMenuExpanded(false);
+            }, 2500);
+          }
+        },
+        onLeave: () => {
+          clearTimeout(collapseTimer);
+          setMenuVisible(false);
+          logEvent("ABOUT_LEAVE", "Left About downward -> menu hidden");
+        },
+        onLeaveBack: () => {
+          clearTimeout(collapseTimer);
+          setMenuVisible(false);
+          hasOpenedOnScroll = false;
+          logEvent("ABOUT_LEAVE_BACK", "Left About upward -> menu hidden & reset");
+        },
+      });
+
+      document.getElementById("menu-toggle").addEventListener("click", () => {
+        setMenuExpanded(!isExpanded);
+      });
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const tab = btn.dataset.tab;
+          tabEl.textContent = tab;
+          tabTitleEl.textContent = "Active Personality: " + tab.toUpperCase() + " View";
+          logEvent("TAB_SWITCH", "Switched About tab to " + tab);
+        });
+      });
+
+      document.getElementById("btn-top").addEventListener("click", () => {
+        isSnapping = false; isCooldown = false; hasSnappedDown = false;
+        lenis.start();
+        lenis.scrollTo(0, { immediate: true });
+      });
+
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ summary: { count: events.length }, events }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "spike-002-events.json"; a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      window.__SPIKE_002__ = {
+        getEvents: () => events,
+        getState: () => ({ isMenuVisible, isExpanded, hasOpenedOnScroll, scrollY: window.scrollY }),
+      };
+
+      logEvent("INIT", "Spike 002 initialized");
+    })();
+  </script>
+</body>
+</html>

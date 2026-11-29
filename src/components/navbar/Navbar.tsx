@@ -4,7 +4,10 @@
 import Link from "next/link";
 import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import { ScrollTrigger } from "@/lib/gsap";
-import { useScrollContext } from "@/components/providers/ScrollProvider";
+import {
+  useScrollContext,
+  type ScrollZone,
+} from "@/components/providers/ScrollProvider";
 
 const navItems = [
   { label: "Home", href: "#", targetId: "home" },
@@ -33,30 +36,26 @@ export default function Navbar() {
     e.preventDefault();
 
     let target: number | HTMLElement | null = null;
+    let nextZone: ScrollZone | undefined;
 
     if (targetId === "home") {
       target = 0;
+      nextZone = "hero";
     } else if (targetId === "about") {
-      target =
-        ScrollTrigger.getById("about-pin")?.start ??
-        document.getElementById("about-section");
+      const aboutPin = ScrollTrigger.getById("about-pin");
+      target = aboutPin
+        ? Math.ceil(aboutPin.start)
+        : document.getElementById("about-section");
+      nextZone = "about";
     } else if (targetId === "projects") {
       const horizontalSt = ScrollTrigger.getById("projects-horizontal");
-      if (horizontalSt) {
-        target = horizontalSt.start;
-      } else {
-        const aboutPin = ScrollTrigger.getById("about-pin");
-        if (aboutPin) {
-          // 3/6 (0.5) lands where Panel 1 is slid in and Projects is visible
-          target = aboutPin.start + (aboutPin.end - aboutPin.start) * (3 / 6);
-        } else {
-          target =
-            document.getElementById("projects-section") ??
-            document.getElementById("about-section");
-        }
-      }
+      target = horizontalSt
+        ? Math.ceil(horizontalSt.start)
+        : document.getElementById("projects-section");
+      nextZone = "projects";
     } else if (targetId === "contact") {
       target = document.getElementById("contact-section");
+      nextZone = "contact";
     }
 
     if (
@@ -66,7 +65,7 @@ export default function Navbar() {
       return;
     }
 
-    scrollToTarget(target);
+    scrollToTarget(target, undefined, nextZone);
   };
 
   return (

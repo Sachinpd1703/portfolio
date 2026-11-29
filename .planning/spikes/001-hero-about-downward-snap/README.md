@@ -4,7 +4,7 @@ idea: scroll-choreography-rebuild
 name: hero-about-downward-snap
 type: standard
 validates: "Given Lenis 1.3.23 + GSAP ScrollTrigger on desktop, when the user scrolls downward past ~50% of Hero then Lenis glides smoothly to About and stops, and vice versa: scrolling up from About glides smoothly back to Hero and stops."
-verdict: PENDING
+verdict: VALIDATED
 related: []
 tags: [lenis, gsap, scrolltrigger, snap, bidirectional, inertia]
 ---
@@ -38,5 +38,5 @@ Forensic Scroll HUD shows `Scroll Y`, `Hero Prog`, `Direction`, `State`, timesta
 - **Iteration 2 (user feedback):** Added reverse `About → Hero` upward snap using an `activeZone` state machine (`"hero" | "about" | "next"`) + shared `snapWithCooldown` helper so both directions share the same `lock: true` + `320ms` inertia settle without misfiring when returning from Next Section into About.
 
 ## Results
-- **Verdict:** PENDING — local `lenis@1.3.23` / `gsap@3.15.0` script paths and inline JS syntax verified; awaiting interactive browser feel-check from user.
+- **Verdict:** VALIDATED — confirmed by user in interactive browser testing (bidirectional Hero ↔ About snap + `320ms` inertia settle).
 - **Signal for real build:** Use a shared `activeZone` state + `lenis.scrollTo(..., { lock: true })` + `320ms` inertia settle for bidirectional Hero ↔ About snapping, bypassed during programmatic `Navbar` jumps.

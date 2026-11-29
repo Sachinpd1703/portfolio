@@ -15,10 +15,10 @@
 ### Scroll Choreography & Responsive Experience
 
 - [ ] **CHOR-01**: Scrolling down to ~50% of `#hero-section` automatically smooth-scrolls to `#about-section` and stops cleanly at About without overshooting into Projects
-- [ ] **CHOR-02**: Scrolling back up from About or Projects scrolls freely and smoothly without downward snap traps
-- [ ] **CHOR-03**: Inside `#about-section`, scrolling past the initial rest state triggers `AboutFloatingMenu` open/pulse feedback once per entry, and continuing to scroll advances smoothly into Projects
+- [ ] **CHOR-02**: Scrolling up from `#about-section` automatically smooth-scrolls back to `#hero-section` (`0`) and settles cleanly, while returning upward from Projects lands at About without immediately jumping to Hero
+- [ ] **CHOR-03**: Inside `#about-section`, scrolling past the initial rest state triggers `AboutFloatingMenu` open/pulse feedback once per entry before continued scrolling advances into Projects
 - [ ] **CHOR-04**: `AboutFloatingMenu` is visible only while `#about-section` is active and hides automatically on `onLeave` and `onLeaveBack`
-- [ ] **CHOR-05**: Transitioning out of About enters the Projects section directly and smoothly (with `#storm-wipe` removed), and Projects scroll horizontally across all project panels with adequate viewing dwell before handing back to normal vertical scroll for `#contact-section`
+- [ ] **CHOR-05**: Leaving About downward fires a `12×8` `pixel-transition` curtain and snaps directly onto the horizontal-scrolling Projects track (`0%`), scrolling past the left edge of Projects upward fires the reverse `pixel-transition` snap back to About, and completing the horizontal track hands back to normal vertical scroll for `#contact-section` (with `#storm-wipe` removed)
 - [ ] **CHOR-06**: Viewports `<768px` use a responsive vertical, touch-friendly layout (via `gsap.matchMedia()`) without pinned horizontal traps, and `prefers-reduced-motion` disables auto-snapping/pinned scroll motion while keeping all sections reachable
 
 ### Rendering & Frontend Optimization
@@ -38,8 +38,8 @@
 
 | Feature | Reason |
 |---------|--------|
-| Symmetric upward snap / bidirectional lock | User prefers free smooth upward scrolling without feeling trapped |
-| `#storm-wipe` blue circle wipe | Causes GPU scaling spikes and scroll race conditions; replaced with direct smooth transition |
+| Full-site lock across Projects & Contact | Projects scrub continuously and Contact scrolls freely vertically |
+| `#storm-wipe` blue circle wipe | Causes GPU scaling spikes and scroll race conditions; replaced with bidirectional `12×8` `pixel-transition` snap |
 | Mobile pinned horizontal scroll | Horizontal scroll-jacking degrades touch usability on viewports `<768px` |
 
 ## Traceability

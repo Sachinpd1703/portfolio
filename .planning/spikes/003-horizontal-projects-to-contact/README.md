@@ -4,7 +4,7 @@ idea: scroll-choreography-rebuild
 name: horizontal-projects-to-contact
 type: standard
 validates: "Given the full Hero <-> About <-> Horizontal Projects -> Contact choreography, when scrolling or jumping via Navbar, then bidirectional Hero/About snap, AboutFloatingMenu intent gate, bidirectional pixel-transition snap (About <-> Projects), horizontal Projects track, and vertical Contact all compose without conflicts."
-verdict: PENDING
+verdict: VALIDATED
 related: [001, 002]
 tags: [gsap, scrolltrigger, horizontal-scroll, pixel-transition, bidirectional, navbar, matchmedia, lenis]
 ---
@@ -40,5 +40,5 @@ Forensic HUD shows active `Section`, `Proj Track` %, `Menu Vis`, responsive `Mod
 - **Iteration 3 (user feedback):** Coupled `pixel-transition` with automated `lenis.scrollTo` snaps in **both directions** (`About → Projects` on `about-pin.onLeave`, and `Projects → About` on `projects-horizontal.onLeaveBack`), guarded by `isTransitioning` so `onEnterBack` / `hero-snap` never misfire mid-curtain.
 
 ## Results
-- **Verdict:** PENDING — local `lenis@1.3.23` / `gsap@3.15.0` script paths and inline JS syntax verified; awaiting interactive browser feel-check from user.
+- **Verdict:** VALIDATED — confirmed by user in interactive browser testing (end-to-end bidirectional snaps, `pixel-transition`, horizontal Projects, vertical Contact, Navbar jumps).
 - **Signal for real build:** Use a shared `pixelTransitionTo(target, nextZone)` helper triggered on `about-pin.onLeave` (forward to `projects-horizontal.start`) and `projects-horizontal.onLeaveBack` (backward to `about-pin.start`), with `isTransitioning` + `isProgrammaticNav` guards.

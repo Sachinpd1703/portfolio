@@ -4,7 +4,7 @@ idea: scroll-choreography-rebuild
 name: about-menu-intent-gate
 type: standard
 validates: "Given the user is stopped at About, when they scroll further past the intent threshold, then AboutFloatingMenu opens once before exiting via a pixel-transition that automatically snaps straight onto Projects; scrolling up from Projects triggers the reverse pixel-transition snap back to About."
-verdict: PENDING
+verdict: VALIDATED
 related: [001]
 tags: [gsap, scrolltrigger, about-floating-menu, pixel-transition, snap, bidirectional, lifecycle]
 ---
@@ -37,5 +37,5 @@ Forensic HUD tracks `Zone`, `About Prog`, `Menu Vis`, `Pixel FX`, and timestampe
 - **Iteration 3 (user feedback):** Coupled `pixel-transition` directly with an automated `lenis.scrollTo` snap to Projects on exit *and* a reverse `pixel-transition` snap back to About when scrolling up from Projects (`projects-guard` `onLeaveBack`), guarding against recursive trigger loops with `isTransitioning`.
 
 ## Results
-- **Verdict:** PENDING — local `lenis@1.3.23` / `gsap@3.15.0` script paths and inline JS syntax verified; awaiting interactive browser feel-check from user.
+- **Verdict:** VALIDATED — confirmed by user in interactive browser testing (`AboutFloatingMenu` intent gate + bidirectional `pixel-transition` snap).
 - **Signal for real build:** Always pair `pixel-transition` with `lenis.scrollTo(target, { lock: true, force: true })` behind the full-opacity pixel curtain in both directions (`About ↔ Projects`), guarded by `isTransitioning`.

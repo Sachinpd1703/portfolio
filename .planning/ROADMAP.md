@@ -35,9 +35,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Depends on**: Phase 1
 **Requirements**: CHOR-01, CHOR-02, CHOR-03, CHOR-04, CHOR-05, CHOR-06
 **Success Criteria** (what must be TRUE):
-  1. Scrolling downward to ~50% of `#hero-section` automatically smooth-scrolls to `#about-section` and settles cleanly at About without overshooting into Projects, while scrolling back up from About or Projects moves freely and smoothly with no downward snap traps.
+  1. Scrolling downward to ~50% of `#hero-section` automatically smooth-scrolls to `#about-section` and settles cleanly at About without overshooting into Projects, and scrolling upward from About smoothly returns to Hero (`0`) while returning from Projects lands at About cleanly.
   2. Inside `#about-section`, scrolling past the initial rest state opens and pulses `AboutFloatingMenu` once per entry before continued scrolling advances into Projects, and `AboutFloatingMenu` hides automatically whenever the user leaves About upward or downward.
-  3. Leaving About transitions directly and smoothly into a horizontal-scrolling Projects track (with `#storm-wipe` removed), letting visitors dwell across every project panel before handing back to normal vertical scroll for `#contact-section`.
+  3. Leaving About triggers a GPU-composited `12×8` `pixel-transition` that snaps directly onto a horizontal-scrolling Projects track (with `#storm-wipe` removed), scrolling upward past the start of Projects triggers the reverse `pixel-transition` snap back to About, and finishing the horizontal track hands back to normal vertical scroll for `#contact-section`.
   4. On viewports `<768px`, visitors navigate a responsive vertical touch-friendly layout without pinned horizontal traps, and visitors with `prefers-reduced-motion` enabled can reach all sections without auto-snapping or pinned scroll motion.
 **Plans**: TBD
 **UI hint**: yes

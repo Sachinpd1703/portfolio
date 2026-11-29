@@ -269,7 +269,7 @@ A single-page interactive portfolio built with Next.js 16 (App Router), React 19
 
 ## Project Skills
 
-No project skills found. Add skills to any of: `.agents/skills/`, `.agents/skills/`, `.cursor/skills/`, `.github/skills/`, or `.codex/skills/` with a `SKILL.md` index file.
+- **Spike findings for portfolio** (scroll choreography, pixel-transition, Lenis + GSAP patterns) → `Skill("spike-findings-portfolio")`
 <!-- GSD:skills-end -->
 
 <!-- GSD:workflow-start source:GSD defaults -->

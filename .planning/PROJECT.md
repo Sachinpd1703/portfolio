@@ -21,17 +21,17 @@ Smooth, predictable, 60fps scroll choreography where scrolling ~50% through Hero
 ### Active
 
 - [ ] Unified `lenis` (`^1.3.23`) + single ESM `gsap/ScrollTrigger` provider exposed via React Context (removing deprecated `@studio-freight/lenis` and `gsap/dist/ScrollTrigger`)
-- [ ] Downward-only Hero → About auto-scroll snap (~50% Hero scroll) that stops cleanly at About, with free smooth scrolling back up
-- [ ] About scroll-intent sequence: stops cleanly on entry, opens/pulses `AboutFloatingMenu` when the user scrolls further, advances to Projects on continued scroll, and hides `AboutFloatingMenu` whenever outside About
-- [ ] Smooth direct transition from About into a true horizontal-scrolling Projects track (replacing the `#storm-wipe` circle and fixed overlay stack), returning to normal vertical scroll for Contact
+- [ ] Bidirectional Hero ↔ About auto-scroll snap: ~50% downward Hero scroll settles cleanly at About, and scrolling up from About snaps cleanly back to Hero (without trapping returns from Projects → About)
+- [ ] About scroll-intent sequence: stops cleanly on entry, opens/pulses `AboutFloatingMenu` once per entry when the user scrolls further, advances via a `pixel-transition` snap into Projects, and hides `AboutFloatingMenu` whenever outside About
+- [ ] Bidirectional GPU-composited `pixel-transition` snap between About and a true horizontal-scrolling Projects track (replacing `#storm-wipe` and the fixed overlay stack), returning to normal vertical scroll for Contact
 - [ ] Accurate `Navbar` smooth-scroll navigation (`lenis.scrollTo` + ScrollTrigger label targets) that works reliably from any scroll position, including while pinned, plus synchronized splash scroll-lock
 - [ ] Responsive vertical touch-friendly mobile layout (`<768px` via `gsap.matchMedia()`) and `prefers-reduced-motion` support
 - [ ] Rendering and bundle optimization: pause Hero `tsparticles`/SVG animations offscreen, migrate `tsparticles` `loadFull` to `@tsparticles/slim`, fix `useLiquidGlass` `ResizeObserver` PNG thrashing and `AboutVideo` `border: 0.5` inset bug, and remove dead/duplicate hero/about files
 
 ### Out of Scope
 
-- Symmetric upward snapping or bidirectional section locking — upward scrolling remains free and smooth so visitors never feel trapped
-- `#storm-wipe` full-screen blue circle transition — replaced with a smooth direct transition into horizontal Projects
+- Full bidirectional snapping across all sections (Projects cards and Contact stay continuous scrub / free vertical scroll)
+- `#storm-wipe` full-screen blue circle transition — replaced with the GPU-composited `12×8` `pixel-transition` snap between About and Horizontal Projects
 - Pinned horizontal scroll-jacking on mobile (`<768px`) — mobile uses a clean vertical touch-friendly layout
 - Backend email API / contact form delivery & full project case-study copy authoring — tracked separately from the scroll & frontend rebuild
 
@@ -52,8 +52,8 @@ Smooth, predictable, 60fps scroll choreography where scrolling ~50% through Hero
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Migrate `@studio-freight/lenis` → `lenis` + shared Context & single `gsap/ScrollTrigger` ESM import | Eliminates dual ScrollTrigger registries and native `window.scrollTo` conflicts | — Pending |
-| Downward-only Hero → About snap (~50%), free smooth scroll up | Guides visitors smoothly into About without trapping upward navigation | — Pending |
-| Drop `#storm-wipe`; smooth direct transition into horizontal Projects | Avoids `scale: 150` GPU spikes and non-scrubbed scroll races | — Pending |
+| Bidirectional Hero ↔ About snap (~50% down / upward from About), free scroll in Projects/Contact | Validated in Spikes 001–003; keeps section jumps crisp without trapping Projects/Contact | ✓ Good (Spike 001/003) |
+| Drop `#storm-wipe`; use bidirectional `12×8` `pixel-transition` snap (`About ↔ Horizontal Projects`) | Validated in Spikes 002–003; eliminates dead gap between About and Projects in both directions | ✓ Good (Spike 002/003) |
 | Desktop pinned/horizontal (`>=768px`), vertical touch-friendly mobile (`<768px`) | Prevents mobile scroll-jacking and touch accessibility regressions | — Pending |
 | Prototype choreography with `/gsd-spike` before implementation | Validates stop-and-advance scroll feel and 60fps performance up front | — Pending |
 

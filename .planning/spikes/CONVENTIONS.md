@@ -11,8 +11,8 @@ Patterns and stack choices established across spike sessions. New spikes follow 
 
 ## Patterns
 - Single `Lenis` instance wired to `ScrollTrigger.update` and `gsap.ticker.add(...)` with `gsap.ticker.lagSmoothing(0)`.
-- Bidirectional Hero ↔ About auto-snap via `activeZone` state (`"hero" | "about" | "projects" | "contact"`), `lenis.scrollTo(..., { lock: true })`, and `320ms` inertia settle cooldown; bypassed during programmatic Navbar jumps.
-- GPU-composited `12×8` `pixel-transition` grid overlay (`transform` + `opacity` random stagger) on About exit, cleared deterministically on `onEnterBack` / `onLeaveBack`.
+- Bidirectional Hero ↔ About auto-snap via `activeZone` state (`"hero" | "about" | "projects" | "contact"`), `lenis.scrollTo(..., { lock: true })`, and `300ms` inertia settle cooldown; bypassed during programmatic Navbar jumps.
+- Curtain-synchronized `pixelTransitionTo` (`12×8` GPU-composited grid): cover viewport → `lenis.scrollTo(target, { lock: true, force: true })` → uncover destination (`About → Projects` on `about-pin.onLeave`, and `Projects → About` on `projects-horizontal.onLeaveBack`), guarded by `isTransitioning`.
 - Desktop pinned/horizontal choreography gated inside `gsap.matchMedia()` (`(min-width: 768px)` and `(prefers-reduced-motion: no-preference)`).
 
 ## Tools & Libraries

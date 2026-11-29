@@ -21,24 +21,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                let shouldShow = true;
                 try {
                   const visitData = localStorage.getItem("devSplashData");
                   const TEN_MINUTES = 10 * 60 * 1000;
-                  let shouldShow = true;
                   if (visitData) {
-                    const { timestamp } = JSON.parse(visitData);
+                    const parsed = JSON.parse(visitData);
                     if (
-                      typeof timestamp === "number" &&
-                      Number.isFinite(timestamp) &&
-                      Date.now() - timestamp <= TEN_MINUTES
+                      parsed &&
+                      typeof parsed.timestamp === "number" &&
+                      Number.isFinite(parsed.timestamp) &&
+                      Date.now() - parsed.timestamp <= TEN_MINUTES
                     ) {
                       shouldShow = false;
                     }
                   }
-                  if (shouldShow) {
-                    document.documentElement.classList.add('splash-active');
-                  }
                 } catch (e) {}
+                if (shouldShow) {
+                  document.documentElement.classList.add('splash-active');
+                }
               })();
             `,
           }}

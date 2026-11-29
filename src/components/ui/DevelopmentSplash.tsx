@@ -6,10 +6,7 @@ import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import { useScrollContext } from "@/components/providers/ScrollProvider";
 import { ScrollTrigger } from "@/lib/gsap";
 
-export default function DevelopmentSplash() {
-  const { lenis, setSplashLocked } = useScrollContext();
-  const shieldRef = useRef<HTMLDivElement>(null);
-
+function SplashContent({ onEnter }: { onEnter: () => void }) {
   const buttonRef = useLiquidGlass({
     scale: -80, // balanced displacement scale
     chroma: 4, // subtle chromatic aberration
@@ -18,6 +15,42 @@ export default function DevelopmentSplash() {
     saturate: 1.5, // saturation boost
     fallbackBlur: 8, // fallback blur
   }) as React.RefObject<HTMLButtonElement>;
+
+  return (
+    <motion.div
+      initial={{ y: 20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.6 }}
+      className="flex flex-col items-center gap-6"
+    >
+      <h1
+        id="splash-title"
+        className="text-2xl font-bold tracking-tight md:text-5xl"
+      >
+        Still in development
+      </h1>
+      <p className="max-w-md text-sm text-gray-400 md:text-base">
+        I&apos;m currently crafting this experience. Some sections might be
+        incomplete,{" "}
+        <strong>adjust screen size for better experience</strong>, but feel free
+        to explore the progress.
+      </p>
+      <motion.button
+        ref={buttonRef}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={onEnter}
+        className="mt-4 min-h-[44px] rounded-full border border-blue-500/20 bg-gradient-to-b from-blue-500/10 to-blue-600/5 px-8 py-3 font-medium text-white shadow-[0_4px_24px_rgba(37,99,235,0.25),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-4px_10px_rgba(255,255,255,0.05),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-colors duration-300 hover:from-blue-500/20 hover:to-blue-600/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      >
+        Enter Portfolio
+      </motion.button>
+    </motion.div>
+  );
+}
+
+export default function DevelopmentSplash() {
+  const { lenis, setSplashLocked } = useScrollContext();
+  const shieldRef = useRef<HTMLDivElement>(null);
 
   // Start as true so it's part of the initial HTML/Server-side render
   const [isVisible, setIsVisible] = useState(true);
@@ -73,7 +106,11 @@ export default function DevelopmentSplash() {
     document.documentElement.classList.remove("splash-active");
     setSplashLocked(false);
     setIsVisible(false);
-  }, [setSplashLocked]);
+    requestAnimationFrame(() => {
+      lenis?.resize();
+      ScrollTrigger.refresh();
+    });
+  }, [lenis, setSplashLocked]);
 
   useEffect(() => {
     if (!isVisible || !isInitialized) return;
@@ -113,36 +150,7 @@ export default function DevelopmentSplash() {
           }`}
         >
           {/* Only show content once we've confirmed it's a first visit to avoid flashing text for repeat users */}
-          {isInitialized && (
-            <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.6 }}
-              className="flex flex-col items-center gap-6"
-            >
-              <h1
-                id="splash-title"
-                className="text-2xl font-bold tracking-tight md:text-5xl"
-              >
-                Still in development
-              </h1>
-              <p className="max-w-md text-sm text-gray-400 md:text-base">
-                I&apos;m currently crafting this experience. Some sections might be
-                incomplete,{" "}
-                <strong>adjust screen size for better experience</strong>,but
-                feel free to explore the progress.
-              </p>
-              <motion.button
-                ref={buttonRef}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handleEnter}
-                className="mt-4 min-h-[44px] rounded-full border border-blue-500/20 bg-gradient-to-b from-blue-500/10 to-blue-600/5 px-8 py-3 font-medium text-white shadow-[0_4px_24px_rgba(37,99,235,0.25),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-4px_10px_rgba(255,255,255,0.05),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-colors duration-300 hover:from-blue-500/20 hover:to-blue-600/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                Enter Portfolio
-              </motion.button>
-            </motion.div>
-          )}
+          {isInitialized && <SplashContent onEnter={handleEnter} />}
 
           <div className="absolute bottom-10 text-[10px] tracking-[0.2em] text-gray-600 uppercase">
             © 2026 Sachin Prasad

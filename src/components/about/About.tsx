@@ -82,6 +82,7 @@ export default function About() {
           }
         },
         onUpdate: (self) => {
+          if (isProgrammaticNavRef.current) return;
           // Trigger the EXPANSION and PULSE only after scrolling ~15%
           if (self.progress > 0.15 && !hasPulsed) {
             hasPulsed = true;

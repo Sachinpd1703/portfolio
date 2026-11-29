@@ -57,6 +57,8 @@ export default function ScrollProvider({
   const isSplashLockedRef = useRef(true);
   const isProgrammaticNavRef = useRef(false);
   const navIdRef = useRef(0);
+  const navFallbackTimerRef = useRef<number | null>(null);
+  const navReleaseTimerRef = useRef<number | null>(null);
 
   const isReducedMotion = Boolean(useReducedMotion());
 
@@ -97,7 +99,16 @@ export default function ScrollProvider({
     gsap.ticker.lagSmoothing(0);
 
     return () => {
-      ScrollTrigger.normalizeScroll(false);
+      navIdRef.current += 1;
+      if (navFallbackTimerRef.current !== null) {
+        window.clearTimeout(navFallbackTimerRef.current);
+        navFallbackTimerRef.current = null;
+      }
+      if (navReleaseTimerRef.current !== null) {
+        window.clearTimeout(navReleaseTimerRef.current);
+        navReleaseTimerRef.current = null;
+      }
+      isProgrammaticNavRef.current = false;
       gsap.ticker.remove(updateRaf);
       instance.off("scroll", ScrollTrigger.update);
       instance.destroy();
@@ -120,23 +131,58 @@ export default function ScrollProvider({
       target: number | string | HTMLElement,
       options?: ScrollToOptions,
     ) => {
+      if (isSplashLockedRef.current) return;
+
       const instance = lenisRef.current;
       if (!instance) return;
 
       if (typeof target === "number" && !Number.isFinite(target)) {
         return;
       }
-      if (
-        typeof target === "string" &&
-        !SPECIAL_LENIS_TARGETS.has(target) &&
-        !document.querySelector(target)
-      ) {
+      if (typeof target === "string" && !SPECIAL_LENIS_TARGETS.has(target)) {
+        try {
+          if (!document.querySelector(target)) return;
+        } catch {
+          return;
+        }
+      }
+
+      const effectiveForce = options?.force ?? true;
+      if ((instance.isStopped || instance.isLocked) && !effectiveForce) {
         return;
+      }
+
+      if (navFallbackTimerRef.current !== null) {
+        window.clearTimeout(navFallbackTimerRef.current);
+        navFallbackTimerRef.current = null;
+      }
+      if (navReleaseTimerRef.current !== null) {
+        window.clearTimeout(navReleaseTimerRef.current);
+        navReleaseTimerRef.current = null;
       }
 
       const navId = ++navIdRef.current;
       isProgrammaticNavRef.current = true;
       ScrollTrigger.getAll().forEach((st) => st.getTween(true)?.kill());
+
+      const releaseNavLock = () => {
+        if (navId === navIdRef.current) {
+          isProgrammaticNavRef.current = false;
+        }
+      };
+
+      const duration =
+        typeof options?.duration === "number" &&
+        Number.isFinite(options.duration) &&
+        options.duration >= 0
+          ? options.duration
+          : 1.0;
+
+      // Safety fallback in case Lenis aborts animation without invoking onComplete
+      navFallbackTimerRef.current = window.setTimeout(() => {
+        navFallbackTimerRef.current = null;
+        releaseNavLock();
+      }, duration * 1000 + 300);
 
       instance.scrollTo(target, {
         lock: true,
@@ -145,9 +191,18 @@ export default function ScrollProvider({
         immediate: isReducedMotion,
         ...options,
         onComplete: (inst) => {
-          if (navId === navIdRef.current) {
-            isProgrammaticNavRef.current = false;
+          if (navFallbackTimerRef.current !== null) {
+            window.clearTimeout(navFallbackTimerRef.current);
+            navFallbackTimerRef.current = null;
           }
+          if (navReleaseTimerRef.current !== null) {
+            window.clearTimeout(navReleaseTimerRef.current);
+          }
+          // Wait past ScrollTrigger snap delays (0.05s-0.1s) before re-enabling snap
+          navReleaseTimerRef.current = window.setTimeout(() => {
+            navReleaseTimerRef.current = null;
+            releaseNavLock();
+          }, 120);
           options?.onComplete?.(inst);
         },
       });

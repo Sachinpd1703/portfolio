@@ -47,7 +47,8 @@ export default function Navbar() {
       } else {
         const aboutPin = ScrollTrigger.getById("about-pin");
         if (aboutPin) {
-          target = aboutPin.start + (aboutPin.end - aboutPin.start) * (2 / 6);
+          // 3/6 (0.5) lands where Panel 1 is slid in and Projects is visible
+          target = aboutPin.start + (aboutPin.end - aboutPin.start) * (3 / 6);
         } else {
           target =
             document.getElementById("projects-section") ??

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spike 002 — AboutFloatingMenu Scroll-Intent Gate & Lifecycle</title>
+  <title>Spike 002 — AboutFloatingMenu Intent Gate + Pixel Transition</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -58,6 +58,25 @@
       width: 0%;
       background: linear-gradient(90deg, #22d3ee, #38bdf8);
     }
+
+    /* Pixel Transition Grid Overlay */
+    #pixel-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 850;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      pointer-events: none;
+    }
+    .pixel-tile {
+      background: #1d4ed8;
+      opacity: 0;
+      transform: scale(0.4);
+      will-change: transform, opacity;
+    }
+    .pixel-tile.alt { background: #0f2854; }
+    .pixel-tile.accent { background: #22d3ee; }
 
     /* Floating Menu */
     #about-floating-menu {
@@ -137,13 +156,13 @@
       margin-bottom: 0.6rem;
       line-height: 1.45;
     }
-    .hud-actions { display: flex; gap: 0.5rem; }
+    .hud-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
     .hud button {
       background: #0ea5e9;
       color: #031122;
       border: 0;
       border-radius: 8px;
-      padding: 0.45rem 0.75rem;
+      padding: 0.45rem 0.7rem;
       font-weight: 600;
       font-size: 12px;
       cursor: pointer;
@@ -152,17 +171,20 @@
   </style>
 </head>
 <body>
+  <div id="pixel-transition" aria-hidden="true"></div>
+
   <div class="hud" aria-live="polite">
-    <h3>Spike 002 — Forensic Menu & Pin HUD</h3>
+    <h3>Spike 002 — Menu & Pixel Transition HUD</h3>
     <div class="hud-grid">
       <div>About Prog: <strong id="hud-prog">0%</strong></div>
       <div>Menu Vis: <strong id="hud-vis">false</strong></div>
       <div>Expanded: <strong id="hud-exp">false</strong></div>
-      <div>Active Tab: <strong id="hud-tab">split</strong></div>
+      <div>Pixel FX: <strong id="hud-px">idle</strong></div>
     </div>
     <div class="hud-log" id="hud-log"></div>
     <div class="hud-actions">
       <button id="btn-top">Reset Top</button>
+      <button id="btn-pixel" class="secondary">Test Pixel Wipe</button>
       <button id="btn-export" class="secondary">Export JSON</button>
     </div>
   </div>
@@ -179,13 +201,13 @@
   <section id="hero-section">
     <span class="badge">SECTION 1 — HERO</span>
     <h1>Hero Section</h1>
-    <p>Scroll past ~50% to auto-glide into About and stop. Notice `AboutFloatingMenu` stays hidden while in Hero.</p>
+    <p>Scroll past ~50% to auto-glide into About and stop. Scroll back up in About to return smoothly to Hero.</p>
   </section>
 
   <section id="about-section">
-    <span class="badge">SECTION 2 — ABOUT (PINNED INTENT GATE)</span>
+    <span class="badge">SECTION 2 — ABOUT (INTENT GATE + PIXEL EXIT)</span>
     <h1>About Section</h1>
-    <p>On entry, `AboutFloatingMenu` appears collapsed. When you scroll further (~25% of pin progress), the menu expands and pulses once before continued scrolling advances into Projects. Leaving upward or downward hides the menu cleanly.</p>
+    <p>Scroll further (~25%) to open &amp; pulse `AboutFloatingMenu`. Keep scrolling to exit About: a randomized 12×8 `pixel-transition` sweeps across the screen into Projects, and reverses cleanly if you scroll back up.</p>
     <div class="tab-stage">
       <strong id="tab-title">Active Personality: Split View</strong>
       <div class="progress-bar-wrap"><div class="progress-bar-fill" id="about-progress-fill"></div></div>
@@ -193,9 +215,9 @@
   </section>
 
   <section id="projects-section">
-    <span class="badge">SECTION 3 — PROJECTS</span>
+    <span class="badge">SECTION 3 — NEXT SECTION (PROJECTS)</span>
     <h1>Projects Section</h1>
-    <p>`AboutFloatingMenu` must be completely hidden here (`visible: false, expanded: false`). Scroll back up into About to verify it reappears and resets cleanly.</p>
+    <p>Revealed through the `pixel-transition`. `AboutFloatingMenu` is completely hidden here (`Menu Vis: false`). Scroll up to re-enter About cleanly.</p>
   </section>
 
   <script src="../../../node_modules/lenis/dist/lenis.min.js"></script>
@@ -210,10 +232,67 @@
       const progEl = document.getElementById("hud-prog");
       const visEl = document.getElementById("hud-vis");
       const expEl = document.getElementById("hud-exp");
-      const tabEl = document.getElementById("hud-tab");
+      const pxEl = document.getElementById("hud-px");
       const fillEl = document.getElementById("about-progress-fill");
       const menuEl = document.getElementById("about-floating-menu");
       const tabTitleEl = document.getElementById("tab-title");
+      const pixelRoot = document.getElementById("pixel-transition");
+
+      // Populate 12x8 pixel grid once
+      const tiles = [];
+      for (let i = 0; i < 96; i++) {
+        const tile = document.createElement("div");
+        const r = Math.random();
+        tile.className = r < 0.08 ? "pixel-tile accent" : r < 0.45 ? "pixel-tile alt" : "pixel-tile";
+        pixelRoot.appendChild(tile);
+        tiles.push(tile);
+      }
+
+      let pixelTl = null;
+      function playPixelTransition(directionLabel) {
+        if (pixelTl) pixelTl.kill();
+        pxEl.textContent = "playing (" + directionLabel + ")";
+        logEvent("PIXEL_FX", "Playing 12x8 pixel-transition (" + directionLabel + ")");
+        pixelTl = gsap.timeline({
+          onComplete: () => {
+            pxEl.textContent = "idle";
+            logEvent("PIXEL_DONE", "Pixel transition cleared");
+          },
+        });
+        pixelTl
+          .fromTo(
+            tiles,
+            { opacity: 0, scale: 0.4 },
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 0.14,
+              stagger: { amount: 0.24, from: "random" },
+              ease: "power2.out",
+            }
+          )
+          .to(tiles, {
+            opacity: 0,
+            scale: 0.4,
+            duration: 0.16,
+            stagger: { amount: 0.26, from: "random" },
+            ease: "power2.in",
+          }, "+=0.05");
+      }
+
+      function clearPixelTransition() {
+        if (pixelTl) {
+          pixelTl.kill();
+          pixelTl = null;
+        }
+        gsap.to(tiles, {
+          opacity: 0,
+          scale: 0.4,
+          duration: 0.14,
+          overwrite: "auto",
+        });
+        pxEl.textContent = "cleared";
+      }
 
       let isMenuVisible = false;
       let isExpanded = false;
@@ -232,9 +311,7 @@
         isMenuVisible = next;
         visEl.textContent = String(next);
         menuEl.classList.toggle("visible", next);
-        if (!next) {
-          setMenuExpanded(false);
-        }
+        if (!next) setMenuExpanded(false);
       }
 
       function setMenuExpanded(next) {
@@ -250,33 +327,40 @@
 
       let isSnapping = false;
       let isCooldown = false;
-      let hasSnappedDown = false;
+      let activeZone = "hero";
       lenis.on("virtual-scroll", () => (isSnapping || isCooldown ? false : undefined));
+
+      function snapWithCooldown(target, nextZone, label) {
+        isSnapping = true;
+        logEvent("SNAP_START", label);
+        lenis.scrollTo(target, {
+          lock: true,
+          duration: 0.85,
+          onComplete: () => {
+            isSnapping = false;
+            isCooldown = true;
+            activeZone = nextZone;
+            lenis.stop();
+            setTimeout(() => {
+              isCooldown = false;
+              lenis.start();
+            }, 320);
+          },
+        });
+      }
 
       ScrollTrigger.create({
         trigger: "#hero-section",
         start: "top top",
         end: "bottom top",
         onUpdate: (self) => {
-          if (self.direction === -1 && self.progress < 0.35 && hasSnappedDown) {
-            hasSnappedDown = false;
+          if (isSnapping || isCooldown) return;
+          if (self.direction === 1 && self.progress >= 0.48 && activeZone === "hero") {
+            snapWithCooldown("#about-section", "about", "Hero crossed ~50% -> About");
+            return;
           }
-          if (self.direction === 1 && self.progress >= 0.48 && !hasSnappedDown && !isSnapping) {
-            hasSnappedDown = true;
-            isSnapping = true;
-            lenis.scrollTo("#about-section", {
-              lock: true,
-              duration: 0.85,
-              onComplete: () => {
-                isSnapping = false;
-                isCooldown = true;
-                lenis.stop();
-                setTimeout(() => {
-                  isCooldown = false;
-                  lenis.start();
-                }, 320);
-              },
-            });
+          if (self.direction === -1 && self.progress <= 0.95 && self.progress > 0.02 && activeZone === "about") {
+            snapWithCooldown(0, "hero", "Scrolled up from About -> Hero");
           }
         },
       });
@@ -288,14 +372,17 @@
         end: "+=1400",
         pin: true,
         onEnter: () => {
+          activeZone = "about";
           setMenuVisible(true);
           hasOpenedOnScroll = false;
           logEvent("ABOUT_ENTER", "Entered About downward — menu visible (collapsed)");
         },
         onEnterBack: () => {
+          activeZone = "about";
+          clearPixelTransition();
           setMenuVisible(true);
           hasOpenedOnScroll = false;
-          logEvent("ABOUT_ENTER_BACK", "Re-entered About from Projects — menu visible");
+          logEvent("ABOUT_ENTER_BACK", "Re-entered About from Projects — pixel transition cleared");
         },
         onUpdate: (self) => {
           progEl.textContent = Math.round(self.progress * 100) + "%";
@@ -317,38 +404,41 @@
           }
         },
         onLeave: () => {
+          activeZone = "projects";
           clearTimeout(collapseTimer);
           setMenuVisible(false);
-          logEvent("ABOUT_LEAVE", "Left About downward -> menu hidden");
+          playPixelTransition("exit-about");
+          logEvent("ABOUT_LEAVE", "Left About downward -> menu hidden & pixel-transition fired");
         },
         onLeaveBack: () => {
           clearTimeout(collapseTimer);
+          clearPixelTransition();
           setMenuVisible(false);
           hasOpenedOnScroll = false;
           logEvent("ABOUT_LEAVE_BACK", "Left About upward -> menu hidden & reset");
         },
       });
 
-      document.getElementById("menu-toggle").addEventListener("click", () => {
-        setMenuExpanded(!isExpanded);
-      });
+      document.getElementById("menu-toggle").addEventListener("click", () => setMenuExpanded(!isExpanded));
 
       document.querySelectorAll("[data-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           const tab = btn.dataset.tab;
-          tabEl.textContent = tab;
           tabTitleEl.textContent = "Active Personality: " + tab.toUpperCase() + " View";
           logEvent("TAB_SWITCH", "Switched About tab to " + tab);
         });
       });
 
       document.getElementById("btn-top").addEventListener("click", () => {
-        isSnapping = false; isCooldown = false; hasSnappedDown = false;
+        isSnapping = false; isCooldown = false; activeZone = "hero";
+        clearPixelTransition();
         lenis.start();
         lenis.scrollTo(0, { immediate: true });
       });
+
+      document.getElementById("btn-pixel").addEventListener("click", () => playPixelTransition("manual-preview"));
 
       document.getElementById("btn-export").addEventListener("click", () => {
         const blob = new Blob([JSON.stringify({ summary: { count: events.length }, events }, null, 2)], { type: "application/json" });
@@ -360,10 +450,10 @@
 
       window.__SPIKE_002__ = {
         getEvents: () => events,
-        getState: () => ({ isMenuVisible, isExpanded, hasOpenedOnScroll, scrollY: window.scrollY }),
+        getState: () => ({ isMenuVisible, isExpanded, hasOpenedOnScroll, activeZone, scrollY: window.scrollY }),
       };
 
-      logEvent("INIT", "Spike 002 initialized");
+      logEvent("INIT", "Spike 002 initialized (menu gate + 12x8 pixel-transition)");
     })();
   </script>
 </body>

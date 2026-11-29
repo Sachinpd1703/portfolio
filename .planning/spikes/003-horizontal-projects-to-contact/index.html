@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spike 003 — Full End-to-End Choreography + Horizontal Projects + Navbar</title>
+  <title>Spike 003 — Full Choreography: Bidirectional Hero↔About + Pixel Transition + Horizontal Projects</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -50,6 +50,25 @@
     #about-section { background: radial-gradient(circle at 50% 50%, #0f2854 0%, #071126 80%); }
     #contact-section { background: radial-gradient(circle at 50% 60%, #111c3a 0%, #060b19 80%); }
 
+    /* Pixel Transition Grid Overlay */
+    #pixel-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 850;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      pointer-events: none;
+    }
+    .pixel-tile {
+      background: #1d4ed8;
+      opacity: 0;
+      transform: scale(0.4);
+      will-change: transform, opacity;
+    }
+    .pixel-tile.alt { background: #0f2854; }
+    .pixel-tile.accent { background: #22d3ee; }
+
     /* Horizontal Projects Section */
     #projects-section {
       position: relative;
@@ -94,7 +113,6 @@
     .project-card h2 { font-size: clamp(1.8rem, 3.5vw, 2.8rem); }
     .project-card p { color: #cbd5e1; text-align: left; max-width: 48ch; }
 
-    /* Mobile (<768px) or reduced-motion vertical fallback */
     @media (max-width: 767px), (prefers-reduced-motion: reduce) {
       #projects-section {
         height: auto;
@@ -108,11 +126,7 @@
         padding: 0;
         gap: 1.5rem;
       }
-      .project-card {
-        width: 100%;
-        height: auto;
-        min-height: 260px;
-      }
+      .project-card { width: 100%; height: auto; min-height: 260px; }
     }
 
     h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); margin-bottom: 0.75rem; }
@@ -171,6 +185,8 @@
   </style>
 </head>
 <body>
+  <div id="pixel-transition" aria-hidden="true"></div>
+
   <header>
     <strong>SACHIN (SPIKE 003)</strong>
     <nav>
@@ -205,13 +221,13 @@
   <section id="hero-section" class="v-section">
     <span class="badge">1. HERO (VERTICAL)</span>
     <h1>Hero Section</h1>
-    <p>Scroll past ~50% to snap cleanly to About. Or test Navbar clicks (`Projects`, `Contact`) directly from Hero.</p>
+    <p>Scroll past ~50% to snap cleanly to About. Scrolling up from About sends you cleanly back to Hero.</p>
   </section>
 
   <section id="about-section" class="v-section">
-    <span class="badge">2. ABOUT (PINNED INTENT GATE)</span>
+    <span class="badge">2. ABOUT (PINNED + PIXEL EXIT)</span>
     <h1>About Section</h1>
-    <p id="about-tab-label">View: SPLIT. Scroll further to trigger AboutFloatingMenu, then keep scrolling to transition smoothly into Horizontal Projects.</p>
+    <p id="about-tab-label">View: SPLIT. Scroll down to open AboutFloatingMenu; keep scrolling to trigger the pixel-transition into Horizontal Projects — or scroll up to return to Hero.</p>
   </section>
 
   <section id="projects-section">
@@ -223,7 +239,7 @@
       <article class="project-card">
         <span class="badge">01 / 04</span>
         <h2>FocusFlow</h2>
-        <p>Dynamic horizontal card 1. Track width is measured dynamically (`track.scrollWidth - window.innerWidth`), so adding 4th+ cards requires zero timeline math changes.</p>
+        <p>Dynamic horizontal card 1. Entered via randomized 12×8 pixel-transition from About.</p>
       </article>
       <article class="project-card">
         <span class="badge">02 / 04</span>
@@ -265,6 +281,42 @@
       const modeEl = document.getElementById("hud-mode");
       const menuEl = document.getElementById("about-floating-menu");
       const trackEl = document.getElementById("projects-track");
+      const pixelRoot = document.getElementById("pixel-transition");
+
+      // Populate 12x8 pixel grid once
+      const tiles = [];
+      for (let i = 0; i < 96; i++) {
+        const tile = document.createElement("div");
+        const r = Math.random();
+        tile.className = r < 0.08 ? "pixel-tile accent" : r < 0.45 ? "pixel-tile alt" : "pixel-tile";
+        pixelRoot.appendChild(tile);
+        tiles.push(tile);
+      }
+
+      let pixelTl = null;
+      function playPixelTransition() {
+        if (pixelTl) pixelTl.kill();
+        logEvent("PIXEL_FX", "Playing 12x8 pixel-transition (About -> Projects)");
+        pixelTl = gsap.timeline();
+        pixelTl
+          .fromTo(
+            tiles,
+            { opacity: 0, scale: 0.4 },
+            { opacity: 1, scale: 1, duration: 0.14, stagger: { amount: 0.24, from: "random" }, ease: "power2.out" }
+          )
+          .to(tiles, {
+            opacity: 0,
+            scale: 0.4,
+            duration: 0.16,
+            stagger: { amount: 0.26, from: "random" },
+            ease: "power2.in",
+          }, "+=0.05");
+      }
+
+      function clearPixelTransition() {
+        if (pixelTl) { pixelTl.kill(); pixelTl = null; }
+        gsap.to(tiles, { opacity: 0, scale: 0.4, duration: 0.14, overwrite: "auto" });
+      }
 
       function logEvent(tag, msg, meta = {}) {
         events.push({ ts: new Date().toISOString(), tag, msg, ...meta });
@@ -282,7 +334,7 @@
       let isSnapping = false;
       let isCooldown = false;
       let isProgrammaticNav = false;
-      let hasSnappedDown = false;
+      let activeZone = "hero"; // "hero" | "about" | "projects" | "contact"
       let isMenuVisible = false;
       let isExpanded = false;
       let hasOpenedOnScroll = false;
@@ -300,6 +352,26 @@
         }
       }
 
+      function snapWithCooldown(target, nextZone, label) {
+        isSnapping = true;
+        logEvent("SNAP_START", label);
+        lenis.scrollTo(target, {
+          lock: true,
+          duration: 0.85,
+          onComplete: () => {
+            isSnapping = false;
+            isCooldown = true;
+            activeZone = nextZone;
+            secEl.textContent = nextZone.toUpperCase();
+            lenis.stop();
+            setTimeout(() => {
+              isCooldown = false;
+              lenis.start();
+            }, 320);
+          },
+        });
+      }
+
       const mm = gsap.matchMedia();
 
       mm.add(
@@ -313,45 +385,35 @@
 
           if (!isDesktop || reduceMotion) {
             setMenuVisible(false);
+            clearPixelTransition();
             logEvent("MODE", "Mobile or reduced-motion active — native vertical flow");
             return;
           }
 
-          // 1. Hero -> About downward-only 50% snap
+          // 1. Bidirectional Hero <-> About snap
           ScrollTrigger.create({
             id: "hero-snap",
             trigger: "#hero-section",
             start: "top top",
             end: "bottom top",
             onUpdate: (self) => {
-              if (isProgrammaticNav) return;
-              if (self.direction === -1 && self.progress < 0.35 && hasSnappedDown) {
-                hasSnappedDown = false;
-              }
-              if (self.direction === 1 && self.progress >= 0.48 && !hasSnappedDown && !isSnapping) {
-                hasSnappedDown = true;
-                isSnapping = true;
+              if (isProgrammaticNav || isSnapping || isCooldown) return;
+
+              // Downward ~50% Hero -> About
+              if (self.direction === 1 && self.progress >= 0.48 && activeZone === "hero") {
                 const aboutSt = ScrollTrigger.getById("about-pin");
-                const target = aboutSt ? aboutSt.start : "#about-section";
-                lenis.scrollTo(target, {
-                  lock: true,
-                  duration: 0.85,
-                  onComplete: () => {
-                    isSnapping = false;
-                    isCooldown = true;
-                    lenis.stop();
-                    logEvent("HERO_SNAP", "Stopped cleanly at About");
-                    setTimeout(() => {
-                      isCooldown = false;
-                      lenis.start();
-                    }, 320);
-                  },
-                });
+                snapWithCooldown(aboutSt ? aboutSt.start : "#about-section", "about", "Hero ~50% -> About");
+                return;
+              }
+
+              // Upward About -> Hero
+              if (self.direction === -1 && self.progress <= 0.95 && self.progress > 0.02 && activeZone === "about") {
+                snapWithCooldown(0, "hero", "Scrolled up from About -> Hero");
               }
             },
           });
 
-          // 2. About pin + Floating Menu scroll-intent gate
+          // 2. About pin + Floating Menu scroll-intent gate + Pixel Exit
           ScrollTrigger.create({
             id: "about-pin",
             trigger: "#about-section",
@@ -359,12 +421,15 @@
             end: "+=1400",
             pin: true,
             onEnter: () => {
+              activeZone = "about";
               secEl.textContent = "ABOUT";
               setMenuVisible(true);
               hasOpenedOnScroll = false;
             },
             onEnterBack: () => {
+              activeZone = "about";
               secEl.textContent = "ABOUT";
+              clearPixelTransition();
               setMenuVisible(true);
               hasOpenedOnScroll = false;
             },
@@ -389,11 +454,16 @@
               }
             },
             onLeave: () => {
+              activeZone = "projects";
               clearTimeout(collapseTimer);
               setMenuVisible(false);
+              if (!isProgrammaticNav) {
+                playPixelTransition();
+              }
             },
             onLeaveBack: () => {
               clearTimeout(collapseTimer);
+              clearPixelTransition();
               setMenuVisible(false);
               hasOpenedOnScroll = false;
               secEl.textContent = "HERO";
@@ -413,14 +483,14 @@
               pin: true,
               scrub: 0.8,
               invalidateOnRefresh: true,
-              onEnter: () => { secEl.textContent = "PROJECTS"; logEvent("PROJ_ENTER", "Entered horizontal Projects"); },
-              onEnterBack: () => { secEl.textContent = "PROJECTS"; },
+              onEnter: () => { activeZone = "projects"; secEl.textContent = "PROJECTS"; logEvent("PROJ_ENTER", "Entered horizontal Projects"); },
+              onEnterBack: () => { activeZone = "projects"; secEl.textContent = "PROJECTS"; },
               onUpdate: (self) => {
                 const pct = Math.round(self.progress * 100) + "%";
                 projEl.textContent = pct;
                 projCounterEl.textContent = pct;
               },
-              onLeave: () => { secEl.textContent = "CONTACT"; logEvent("PROJ_LEAVE", "Exited horizontal Projects -> vertical Contact"); },
+              onLeave: () => { activeZone = "contact"; secEl.textContent = "CONTACT"; logEvent("PROJ_LEAVE", "Exited horizontal Projects -> vertical Contact"); },
             },
           });
 
@@ -429,32 +499,29 @@
             id: "contact-trigger",
             trigger: "#contact-section",
             start: "top center",
-            onEnter: () => { secEl.textContent = "CONTACT"; },
-            onEnterBack: () => { secEl.textContent = "CONTACT"; },
+            onEnter: () => { activeZone = "contact"; secEl.textContent = "CONTACT"; },
+            onEnterBack: () => { activeZone = "contact"; secEl.textContent = "CONTACT"; },
           });
         }
       );
 
-      // Navbar navigation using ScrollTrigger start positions + Hero snap bypass
+      // Navbar navigation using ScrollTrigger start positions + snap bypass
       function scrollToSection(key) {
         isProgrammaticNav = true;
         isSnapping = false;
         isCooldown = false;
+        clearPixelTransition();
         lenis.start();
 
         let target = 0;
         if (key === "hero") {
           target = 0;
-          hasSnappedDown = false;
         } else if (key === "about") {
           target = ScrollTrigger.getById("about-pin")?.start ?? "#about-section";
-          hasSnappedDown = true;
         } else if (key === "projects") {
           target = ScrollTrigger.getById("projects-horizontal")?.start ?? "#projects-section";
-          hasSnappedDown = true;
         } else if (key === "contact") {
           target = ScrollTrigger.getById("contact-trigger")?.trigger ?? "#contact-section";
-          hasSnappedDown = true;
         }
 
         logEvent("NAV", "Jumping via Lenis to " + key, { target: typeof target === "number" ? Math.round(target) : key });
@@ -462,6 +529,7 @@
           lock: true,
           duration: 1.0,
           onComplete: () => {
+            activeZone = key;
             isProgrammaticNav = false;
             logEvent("NAV_DONE", "Arrived at " + key, { scrollY: Math.round(window.scrollY) });
           },
@@ -504,7 +572,7 @@
         }),
       };
 
-      logEvent("INIT", "Spike 003 initialized");
+      logEvent("INIT", "Spike 003 initialized (bidirectional snap + pixel-transition + horizontal projects)");
     })();
   </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spike 001 — Hero to About 50% Downward Snap (Lenis + GSAP)</title>
+  <title>Spike 001 — Bidirectional Hero ↔ About Snap (Lenis + GSAP)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -110,7 +110,7 @@
 </head>
 <body>
   <div class="hud" aria-live="polite">
-    <h3>Spike 001 — Forensic Scroll HUD</h3>
+    <h3>Spike 001 — Bidirectional Hero ↔ About HUD</h3>
     <div class="hud-grid">
       <div>Scroll Y: <strong id="hud-y">0</strong>px</div>
       <div>Hero Prog: <strong id="hud-prog">0%</strong></div>
@@ -125,22 +125,22 @@
   </div>
 
   <section id="hero-section">
-    <div class="threshold-line"><span>~50% Snap Trigger Line</span></div>
+    <div class="threshold-line"><span>~50% Downward Snap Line</span></div>
     <span class="badge">SECTION 1 — HERO</span>
     <h1>Hero Section</h1>
-    <p>Scroll down slowly or with a fast flick. Once you pass ~50% of Hero, Lenis locks wheel input and smoothly glides you to About — then pauses briefly so residual wheel inertia does not overshoot.</p>
+    <p>Scroll down past ~50% of Hero → auto-glides to About and stops cleanly. Then scroll up from About → auto-glides back to the top of Hero and stops cleanly.</p>
   </section>
 
   <section id="about-section">
-    <span class="badge">SECTION 2 — ABOUT (STOP POINT)</span>
+    <span class="badge">SECTION 2 — ABOUT (BIDIRECTIONAL STOP)</span>
     <h1>About Section</h1>
-    <p>You should land cleanly at the top of About and STOP here. Try scrolling back UP: no downward snap trap should fight you. Try scrolling further DOWN after settling: normal vertical scroll resumes into Next Section.</p>
+    <p>You stop cleanly here on arrival. Scrolling <strong>UP</strong> from About immediately glides you back to Hero (`top: 0`). Scrolling <strong>DOWN</strong> continues into Next Section.</p>
   </section>
 
   <section id="next-section">
     <span class="badge">SECTION 3 — NEXT SECTION</span>
     <h1>Next Section</h1>
-    <p>Reached only after deliberately scrolling past About (never via Hero snap overshoot).</p>
+    <p>Reached after scrolling past About. Scrolling up from here returns freely into About without pulling you back into Hero unless you scroll up again from About.</p>
   </section>
 
   <script src="../../../node_modules/lenis/dist/lenis.min.js"></script>
@@ -178,16 +178,43 @@
 
       let isSnapping = false;
       let isCooldown = false;
-      let hasSnappedDown = false;
+      let activeZone = "hero"; // "hero" | "about" | "next"
 
-      // Absorb residual trackpad wheel inertia for 300ms right after landing on About
-      lenis.on("virtual-scroll", (data) => {
+      // Absorb residual wheel/trackpad inertia during snap + 320ms settle window
+      lenis.on("virtual-scroll", () => {
         if (isSnapping || isCooldown) {
           return false;
         }
       });
 
-      const heroTrigger = ScrollTrigger.create({
+      function snapWithCooldown(target, nextZone, label) {
+        isSnapping = true;
+        stateEl.textContent = `SNAPPING -> ${nextZone.toUpperCase()}`;
+        logEvent("SNAP_START", label);
+
+        lenis.scrollTo(target, {
+          lock: true,
+          duration: 0.85,
+          onComplete: () => {
+            isSnapping = false;
+            isCooldown = true;
+            activeZone = nextZone;
+            lenis.stop();
+            stateEl.textContent = `AT ${nextZone.toUpperCase()} (SETTLED)`;
+            logEvent("SNAP_END", `Settled at ${nextZone}; absorbing inertia for 320ms`, {
+              scrollY: Math.round(window.scrollY),
+            });
+
+            setTimeout(() => {
+              isCooldown = false;
+              lenis.start();
+              logEvent("READY", `Scroll unlocked at ${nextZone}`);
+            }, 320);
+          },
+        });
+      }
+
+      ScrollTrigger.create({
         trigger: "#hero-section",
         start: "top top",
         end: "bottom top",
@@ -196,56 +223,48 @@
           progEl.textContent = Math.round(self.progress * 100) + "%";
           dirEl.textContent = self.direction === 1 ? "down" : "up";
 
-          // Reset snap lock once user scrolls comfortably back above 35% of Hero
-          if (self.direction === -1 && self.progress < 0.35 && hasSnappedDown) {
-            hasSnappedDown = false;
-            logEvent("RESET", "Scrolled back up <35%, re-armed Hero->About snap", { progress: self.progress.toFixed(2) });
+          if (isSnapping || isCooldown) return;
+
+          // Downward: crossing ~50% of Hero snaps smoothly to About
+          if (self.direction === 1 && self.progress >= 0.48 && activeZone === "hero") {
+            snapWithCooldown("#about-section", "about", "Hero crossed ~50% downward -> About");
+            return;
           }
 
-          // Downward-only ~50% snap to About
-          if (self.direction === 1 && self.progress >= 0.48 && !hasSnappedDown && !isSnapping) {
-            hasSnappedDown = true;
-            isSnapping = true;
-            stateEl.textContent = "SNAPPING -> ABOUT";
-            logEvent("SNAP_START", "Hero crossed ~50% downward; locking & scrolling to About", { progress: self.progress.toFixed(2) });
-
-            lenis.scrollTo("#about-section", {
-              lock: true,
-              duration: 0.85,
-              onComplete: () => {
-                isSnapping = false;
-                isCooldown = true;
-                lenis.stop();
-                stateEl.textContent = "AT ABOUT (SETTLED)";
-                logEvent("SNAP_END", "Settled at About; absorbing inertia for 320ms", { scrollY: Math.round(window.scrollY) });
-
-                setTimeout(() => {
-                  isCooldown = false;
-                  lenis.start();
-                  logEvent("READY", "User scroll unlocked at About");
-                }, 320);
-              },
-            });
+          // Upward: scrolling up out of About into Hero zone (< 95%) snaps smoothly back to Hero top
+          if (self.direction === -1 && self.progress <= 0.95 && self.progress > 0.02 && activeZone === "about") {
+            snapWithCooldown(0, "hero", "Scrolled up from About -> Hero");
           }
         },
       });
 
       ScrollTrigger.create({
         trigger: "#about-section",
-        start: "top center",
-        end: "bottom center",
-        onEnter: () => { stateEl.textContent = "ABOUT"; },
-        onEnterBack: () => { stateEl.textContent = "ABOUT (UP)"; },
-        onLeaveBack: () => { stateEl.textContent = "HERO"; },
-        onLeave: () => { stateEl.textContent = "NEXT"; },
+        start: "top top",
+        end: "bottom top",
+        onEnter: () => {
+          if (!isSnapping) activeZone = "about";
+          stateEl.textContent = "ABOUT";
+        },
+        onEnterBack: () => {
+          // Returning from Next Section into About sets zone back to "about" without auto-snapping to Hero
+          activeZone = "about";
+          stateEl.textContent = "ABOUT (FROM NEXT)";
+          logEvent("ENTER_BACK", "Returned to About from Next Section");
+        },
+        onLeave: () => {
+          activeZone = "next";
+          stateEl.textContent = "NEXT";
+        },
       });
 
       document.getElementById("btn-top").addEventListener("click", () => {
         isSnapping = false;
         isCooldown = false;
-        hasSnappedDown = false;
+        activeZone = "hero";
         lenis.start();
         lenis.scrollTo(0, { immediate: true });
+        stateEl.textContent = "HERO";
         logEvent("MANUAL", "Reset to top");
       });
 
@@ -261,10 +280,10 @@
 
       window.__SPIKE_001__ = {
         getEvents: () => events,
-        getState: () => ({ isSnapping, isCooldown, hasSnappedDown, scrollY: window.scrollY }),
+        getState: () => ({ isSnapping, isCooldown, activeZone, scrollY: window.scrollY }),
       };
 
-      logEvent("INIT", "Spike 001 initialized with Lenis 1.3.23 + GSAP 3.15.0");
+      logEvent("INIT", "Spike 001 initialized (bidirectional Hero <-> About snap)");
     })();
   </script>
 </body>

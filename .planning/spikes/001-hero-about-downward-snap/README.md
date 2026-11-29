@@ -3,41 +3,40 @@ spike: 001
 idea: scroll-choreography-rebuild
 name: hero-about-downward-snap
 type: standard
-validates: "Given Lenis 1.3.23 + GSAP ScrollTrigger on desktop, when the user scrolls downward past ~50% of Hero, then Lenis auto-scrolls smoothly to About and stops without overshooting, while scrolling back up moves freely."
+validates: "Given Lenis 1.3.23 + GSAP ScrollTrigger on desktop, when the user scrolls downward past ~50% of Hero then Lenis glides smoothly to About and stops, and vice versa: scrolling up from About glides smoothly back to Hero and stops."
 verdict: PENDING
 related: []
-tags: [lenis, gsap, scrolltrigger, snap, inertia]
+tags: [lenis, gsap, scrolltrigger, snap, bidirectional, inertia]
 ---
 
-# Spike 001: Hero to About 50% Downward Snap
+# Spike 001: Bidirectional Hero ↔ About Snap
 
 ## What This Validates
-Given Lenis `1.3.23` + GSAP `ScrollTrigger` (`3.15.0`), when the user scrolls downward past ~50% (`0.48`) of `#hero-section`, then `lenis.scrollTo("#about-section", { lock: true })` glides to `#about-section` and stops cleanly without residual wheel inertia pushing past About, while scrolling upward stays completely free.
+Given Lenis `1.3.23` + GSAP `ScrollTrigger` (`3.15.0`), scrolling downward past ~50% (`0.48`) of `#hero-section` smoothly snaps to `#about-section` and absorbs inertia for `320ms`, and scrolling upward from `#about-section` (`self.direction === -1 && self.progress <= 0.95 && activeZone === "about"`) smoothly snaps back to `#hero-section` (`0`) and settles cleanly.
 
 ## Research
-Checked `node_modules/lenis/dist/lenis.d.ts` (`ScrollToOptions` and `LenisOptions`):
+Checked `node_modules/lenis/dist/lenis.d.ts` (`ScrollToOptions` and `virtual-scroll`):
 
 | Approach | Tool/Library | Pros | Cons | Status |
 |----------|-------------|------|------|--------|
-| GSAP `ScrollTrigger` `snap: [0, 1]` | `gsap/ScrollTrigger` | Built-in | Fires in both directions by default; doesn't block residual trackpad wheel momentum after arriving | Rejected |
-| `lenis.scrollTo("#about-section", { lock: true })` + inertia settle window | `lenis@1.3.23` + `gsap/ScrollTrigger` | Downward-only via `self.direction === 1`; `lock: true` prevents input fighting during glide; `lenis.stop()` + 320ms cooldown absorbs trackpad tail | Requires careful reset threshold (`< 0.35`) when scrolling back up so rapid reversals don't re-trigger | **Chosen** |
+| GSAP `ScrollTrigger` `snap: [0, 1]` | `gsap/ScrollTrigger` | Built-in | Fires only after idle; doesn't absorb fast trackpad wheel tail on arrival | Rejected |
+| State-tracked `activeZone` (`hero`/`about`/`next`) + `lenis.scrollTo(..., { lock: true })` + `320ms` settle cooldown | `lenis@1.3.23` + `gsap/ScrollTrigger` | Clean bidirectional Hero ↔ About snap; `activeZone` prevents false jumps when returning from Next → About; `320ms` cooldown prevents overshoot | Must clear `isSnapping`/`isCooldown` on programmatic Navbar jumps | **Chosen** |
 
 ## How to Run
-Open `c:/Users/sachi/Desktop/f/portfolio/.planning/spikes/001-hero-about-downward-snap/index.html` in any browser (or serve repo root with a static server and open `/.planning/spikes/001-hero-about-downward-snap/index.html`).
+Open `c:/Users/sachi/Desktop/f/portfolio/.planning/spikes/001-hero-about-downward-snap/index.html` in any browser.
 
 ## What to Expect
-1. Scrolling down past the dashed `~50% Snap Trigger Line` in Hero triggers `[SNAP_START]` and smoothly glides to `About Section`.
-2. Even with a fast wheel flick, the page settles at `About` (`window.scrollY === aboutSection.offsetTop`) and holds for a `320ms` inertia-absorption window (`[SNAP_END]` → `[READY]`).
-3. Scrolling back up from `About` moves smoothly without snapping back down until the user crosses `< 35%` (`[RESET]`) and scrolls down again.
+1. Scrolling down past `~50%` of Hero glides to About and settles (`AT ABOUT (SETTLED)`).
+2. Scrolling up from About immediately glides back to the top of Hero and settles (`AT HERO (SETTLED)`).
+3. Scrolling down from About reaches Next Section; scrolling back up from Next Section returns to About without pulling straight to Hero until you scroll up again from About.
 
 ## Observability
-Includes an in-page Forensic Scroll HUD displaying live `Scroll Y`, `Hero Prog`, `Direction`, `State`, an ISO-timestamped event log (`window.__SPIKE_001__.getEvents()`), and an `Export JSON` button.
+Forensic Scroll HUD shows `Scroll Y`, `Hero Prog`, `Direction`, `State`, timestamped events (`window.__SPIKE_001__.getEvents()`), and JSON export.
 
 ## Investigation Trail
-- **Initial check:** GSAP `snap: [0, 1]` alone is bidirectional and reacts *after* scroll stops, whereas the user wants an immediate auto-glide at ~50% Hero scroll that stops at About.
-- **Inertia edge case:** On trackpads/high-refresh mice, calling `lenis.scrollTo` with `lock: true` prevents user wheel events during the animation, but queued wheel deltas immediately after `onComplete` can push straight past About. Adding a `320ms` `lenis.stop()` / `start()` settle cooldown cleanly prevents overshoot while remaining imperceptible to deliberate follow-up scrolling.
-- **Re-arm hysteresis:** Resetting `hasSnappedDown` at `< 0.35` (instead of `< 0.48`) creates a hysteresis band (`35%–48%`) so jittery upward scrolls near the boundary never re-fire the downward snap.
+- **Initial spike:** Tested downward-only 50% snap (`Hero → About`).
+- **Iteration 2 (user feedback):** Added reverse `About → Hero` upward snap using an `activeZone` state machine (`"hero" | "about" | "next"`) + shared `snapWithCooldown` helper so both directions share the same `lock: true` + `320ms` inertia settle without misfiring when returning from Next Section into About.
 
 ## Results
 - **Verdict:** PENDING — local `lenis@1.3.23` / `gsap@3.15.0` script paths and inline JS syntax verified; awaiting interactive browser feel-check from user.
-- **Signal for real build:** Use `lenis.scrollTo` with `lock: true` + `320ms` inertia cooldown and a `< 0.35` re-arm hysteresis; bypass this trigger during programmatic `Navbar` jumps.
+- **Signal for real build:** Use a shared `activeZone` state + `lenis.scrollTo(..., { lock: true })` + `320ms` inertia settle for bidirectional Hero ↔ About snapping, bypassed during programmatic `Navbar` jumps.

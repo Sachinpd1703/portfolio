@@ -265,7 +265,7 @@ export default function ScrollProvider({
       isSnappingRef.current = false;
       isCooldownRef.current = false;
       isTransitioningRef.current = false;
-      activeZoneRef.current = "hero";
+      setActiveZone("hero");
 
       gsap.ticker.remove(updateRaf);
       instance.off("scroll", ScrollTrigger.update);
@@ -273,7 +273,7 @@ export default function ScrollProvider({
       lenisRef.current = null;
       setLenis(null);
     };
-  }, [isReducedMotion]);
+  }, [isReducedMotion, setActiveZone]);
 
   useEffect(() => {
     if (!lenis) return;

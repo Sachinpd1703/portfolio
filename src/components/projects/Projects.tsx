@@ -43,6 +43,51 @@ export default function Projects() {
 
         if (!isDesktop || reduceMotion) {
           setProgressPct(0);
+          if (sectionRef.current) {
+            ScrollTrigger.create({
+              id: "projects-mobile-zone",
+              trigger: sectionRef.current,
+              start: "top 65%",
+              end: "bottom 35%",
+              onEnter: () => {
+                if (!isProgrammaticNavRef.current) {
+                  setActiveZone("projects");
+                }
+              },
+              onEnterBack: () => {
+                if (!isProgrammaticNavRef.current) {
+                  setActiveZone("projects");
+                }
+              },
+              onLeaveBack: () => {
+                if (!isProgrammaticNavRef.current) {
+                  setActiveZone("about");
+                }
+              },
+            });
+          }
+
+          ScrollTrigger.create({
+            id: "contact-trigger",
+            trigger: "#contact-section",
+            start: "top center",
+            onEnter: () => {
+              if (
+                !isProgrammaticNavRef.current &&
+                !isTransitioningRef.current
+              ) {
+                setActiveZone("contact");
+              }
+            },
+            onEnterBack: () => {
+              if (
+                !isProgrammaticNavRef.current &&
+                !isTransitioningRef.current
+              ) {
+                setActiveZone("contact");
+              }
+            },
+          });
           return;
         }
 
@@ -85,6 +130,9 @@ export default function Projects() {
               setProgressPct(Math.round(self.progress * 100));
             },
             onLeave: () => {
+              if (isProgrammaticNavRef.current || isTransitioningRef.current) {
+                return;
+              }
               setActiveZone("contact");
             },
             onLeaveBack: () => {
@@ -113,12 +161,12 @@ export default function Projects() {
           start: "top center",
           refreshPriority: 0,
           onEnter: () => {
-            if (!isTransitioningRef.current) {
+            if (!isProgrammaticNavRef.current && !isTransitioningRef.current) {
               setActiveZone("contact");
             }
           },
           onEnterBack: () => {
-            if (!isTransitioningRef.current) {
+            if (!isProgrammaticNavRef.current && !isTransitioningRef.current) {
               setActiveZone("contact");
             }
           },
@@ -141,13 +189,13 @@ export default function Projects() {
     <section
       id="projects-section"
       ref={sectionRef}
-      className="relative z-30 min-h-screen w-full overflow-visible bg-[#0f2854] motion-reduce:h-auto motion-reduce:overflow-visible md:h-screen md:overflow-hidden"
+      className="relative z-30 h-auto min-h-screen w-full overflow-visible bg-[#0f2854] md:motion-safe:h-screen md:motion-safe:overflow-hidden"
     >
-      <div className="pointer-events-none relative z-10 flex items-center justify-between px-4 pt-24 pb-4 md:absolute md:top-0 md:right-0 md:left-0 md:px-6 md:pb-0">
+      <div className="pointer-events-none relative z-10 flex items-center justify-between px-4 pt-24 pb-4 md:px-6 md:motion-safe:absolute md:motion-safe:top-0 md:motion-safe:right-0 md:motion-safe:left-0 md:motion-safe:pb-0">
         <span className="text-sm tracking-widest text-white/70 uppercase">
           PROJECTS
         </span>
-        <span className="hidden items-center rounded-full border border-[#22d3ee]/30 bg-[#0f2854]/80 px-3 py-1 text-sm text-[#22d3ee] motion-reduce:hidden md:inline-flex">
+        <span className="hidden items-center rounded-full border border-[#22d3ee]/30 bg-[#0f2854]/80 px-3 py-1 text-sm text-[#22d3ee] md:motion-safe:inline-flex">
           {progressPct}%
         </span>
       </div>
@@ -156,12 +204,12 @@ export default function Projects() {
         <div
           ref={trackRef}
           id="projects-track"
-          className="flex w-full flex-col motion-reduce:h-auto motion-reduce:w-full motion-reduce:flex-col md:h-full md:w-max md:flex-row md:items-center"
+          className="flex h-auto w-full flex-col md:motion-safe:h-full md:motion-safe:w-max md:motion-safe:flex-row md:motion-safe:items-center"
         >
           {projectPanels.map(({ id, Component }) => (
             <div
               key={id}
-              className="flex min-h-[70vh] w-full shrink-0 motion-reduce:min-h-[70vh] motion-reduce:w-full md:h-full md:w-screen"
+              className="flex h-auto min-h-[50vh] w-full shrink-0 md:motion-safe:h-full md:motion-safe:w-screen"
             >
               <Component />
             </div>

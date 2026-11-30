@@ -20,6 +20,7 @@ export default function Hero() {
     isSnappingRef,
     isCooldownRef,
     isTransitioningRef,
+    setActiveZone,
     snapWithCooldown,
   } = useScrollContext();
 
@@ -43,7 +44,28 @@ export default function Hero() {
           start: "top top",
           end: "bottom top",
           refreshPriority: 3,
+          onLeaveBack: () => {
+            if (
+              !isSnappingRef.current &&
+              !isProgrammaticNavRef.current &&
+              !isTransitioningRef.current
+            ) {
+              setActiveZone("hero");
+            }
+          },
           onUpdate: (self) => {
+            if (
+              self.progress <= 0.02 &&
+              !isSnappingRef.current &&
+              !isProgrammaticNavRef.current &&
+              !isTransitioningRef.current
+            ) {
+              if (activeZoneRef.current !== "hero") {
+                setActiveZone("hero");
+              }
+              return;
+            }
+
             if (
               isProgrammaticNavRef.current ||
               isSnappingRef.current ||
@@ -65,8 +87,7 @@ export default function Hero() {
               snapWithCooldown(target, "about", 300);
             } else if (
               self.direction === -1 &&
-              self.progress <= 0.95 &&
-              self.progress > 0.02 &&
+              self.progress < 0.99 &&
               activeZoneRef.current === "about"
             ) {
               snapWithCooldown(0, "hero", 300);
@@ -83,6 +104,7 @@ export default function Hero() {
     isProgrammaticNavRef,
     isSnappingRef,
     isTransitioningRef,
+    setActiveZone,
     snapWithCooldown,
   ]);
 

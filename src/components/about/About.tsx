@@ -139,6 +139,7 @@ export default function About() {
                     repeat: 3,
                     duration: 0.18,
                     ease: "power2.out",
+                    clearProps: "boxShadow",
                   },
                 );
               });
@@ -170,6 +171,7 @@ export default function About() {
     return () => {
       activeTimelineRef.current?.kill();
       gsap.killTweensOf("#about-floating-menu");
+      gsap.set("#about-floating-menu", { clearProps: "boxShadow" });
       mm.revert();
     };
   }, [
@@ -181,7 +183,16 @@ export default function About() {
 
   // --- TAB SWITCHING EXIT ANIMATION ---
   useEffect(() => {
-    if (activePersonality === renderedPersonality) return;
+    if (activePersonality === renderedPersonality) {
+      if (hasEntered && rootRef.current) {
+        gsap.killTweensOf(rootRef.current);
+        gsap.set(rootRef.current, {
+          autoAlpha: 1,
+          clearProps: "transform,filter",
+        });
+      }
+      return;
+    }
 
     let isCancelled = false;
 
@@ -286,7 +297,7 @@ export default function About() {
     <section
       id="about-section"
       ref={sectionRef}
-      className="noise relative z-30 flex min-h-screen items-center justify-center overflow-x-hidden bg-[#0f2854] motion-reduce:h-auto motion-reduce:min-h-screen motion-reduce:overflow-visible md:h-screen md:overflow-hidden"
+      className="noise relative z-30 flex h-auto min-h-screen items-center justify-center overflow-x-hidden bg-[#0f2854] md:motion-safe:h-screen md:motion-safe:overflow-hidden"
     >
       <BackgroundAbout />
       <HeroClouds baseY={-500} />

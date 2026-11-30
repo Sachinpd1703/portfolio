@@ -43,11 +43,11 @@ Plans:
   2. Inside `#about-section`, scrolling past the initial rest state opens and pulses `AboutFloatingMenu` once per entry before continued scrolling advances into Projects, and `AboutFloatingMenu` hides automatically whenever the user leaves About upward or downward.
   3. Leaving About triggers a GPU-composited `12×8` `pixel-transition` that snaps directly onto a horizontal-scrolling Projects track (with `#storm-wipe` removed), scrolling upward past the start of Projects triggers the reverse `pixel-transition` snap back to About, and finishing the horizontal track hands back to normal vertical scroll for `#contact-section`.
   4. On viewports `<768px`, visitors navigate a responsive vertical touch-friendly layout without pinned horizontal traps, and visitors with `prefers-reduced-motion` enabled can reach all sections without auto-snapping or pinned scroll motion.
-**Plans**: 2 plans
+**Plans**: 2/2 plans executed
 
 Plans:
-- [ ] 02-01-PLAN.md — Core choreography runtime, GPU 12x8 PixelTransition curtain, bidirectional Hero <-> About snap, and Navbar targeting
-- [ ] 02-02-PLAN.md — Independent About pin + intent-gated floating menu (CR-03/WR-03/WR-05), normal-flow horizontal Projects track (CR-05), and mobile/reduced-motion layout
+- [x] 02-01-PLAN.md — Core choreography runtime, GPU 12x8 PixelTransition curtain, bidirectional Hero <-> About snap, and Navbar targeting
+- [x] 02-02-PLAN.md — Independent About pin + intent-gated floating menu (CR-03/WR-03/WR-05), normal-flow horizontal Projects track (CR-05), and mobile/reduced-motion layout
 **UI hint**: yes
 
 ### Phase 3: Rendering & Frontend Optimization
@@ -70,5 +70,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Scroll Foundation & Navigation | 2/2 | In Progress | - |
-| 2. Scroll Choreography & Horizontal Projects | 0/2 | Not started | - |
+| 2. Scroll Choreography & Horizontal Projects | 2/2 | In Progress | - |
 | 3. Rendering & Frontend Optimization | 0/0 | Not started | - |

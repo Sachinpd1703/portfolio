@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Scroll Foundation & Navigation
 status: verifying
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-11-29T21:45:42.016Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-11-29T22:38:54.947Z"
 last_activity: 2026-11-30
 last_activity_desc: Roadmap created (3 phases, 14/14 v1 requirements mapped)
-state_head: d789c04e2cda32472aeb7a69e766a8b9dd11727d
+state_head: 541d7bb059a83f2cacd154b0c744296067b641a0
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 4
+  completed_plans: 4
   percent: 0
 ---
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 01 P01 | 6min | 2 tasks | 6 files |
 | Phase 01 P02 | 4min | 2 tasks | 4 files |
+| Phase 02 P02 | 4min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,8 @@ Recent decisions affecting current work:
 - Prototype choreography with `/gsd-spike` before executing Phase 2 implementation
 - [Phase 01]: Registered ScrollTrigger at client module scope in src/lib/gsap.ts and exposed unified Lenis 1.3.23 Context via useScrollContext
 - [Phase 01]: Consolidated GSAP ScrollTrigger consumers onto @/lib/gsap and wired pin-safe Navbar scrollToTarget with isProgrammaticNavRef guards
+- [Phase 02]: Reset AboutFloatingMenu isExpanded via render-phase prevIsVisible check paired with useEffect timer cleanup to satisfy React 19 lint without disable comments
+- [Phase 02]: Isolated About pin (+=1400) and normal-flow horizontal Projects track in gsap.matchMedia() with bidirectional PixelTransition and opaque z-30 section occlusion
 
 ### Pending Todos
 
@@ -90,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-29T21:45:41.954Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-11-29T22:38:54.463Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None

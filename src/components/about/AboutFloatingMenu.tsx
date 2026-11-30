@@ -27,15 +27,25 @@ export default function AboutFloatingMenu({
   setActivePersonality,
 }: AboutFloatingMenuProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [prevIsVisible, setPrevIsVisible] = useState(isVisible);
   const closeTimerRef = useRef<number | null>(null);
+  const isVisibleRef = useRef(isVisible);
+
+  if (isVisible !== prevIsVisible) {
+    setPrevIsVisible(isVisible);
+    if (!isVisible) {
+      setIsExpanded(false);
+    }
+  }
+
   const isMenuExpanded = isVisible && isExpanded;
 
   const containerRef = useLiquidGlass({
-    scale: -140,      // strong magnification bulge at the edges
-    chroma: 8,        // vivid prism chromatic aberration fringe
-    border: 0.08,     // border refraction inset ratio
-    blur: 3,          // background blur
-    saturate: 1.6,    // rich backdrop saturation boost
+    scale: -140, // strong magnification bulge at the edges
+    chroma: 8, // vivid prism chromatic aberration fringe
+    border: 0.08, // border refraction inset ratio
+    blur: 3, // background blur
+    saturate: 1.6, // rich backdrop saturation boost
     fallbackBlur: 16, // frosted blur fallback for Safari/Firefox
   }) as React.RefObject<HTMLDivElement>;
 
@@ -47,6 +57,7 @@ export default function AboutFloatingMenu({
   };
 
   const openMenu = () => {
+    if (!isVisibleRef.current) return;
     clearCloseTimer();
     setIsExpanded(true);
   };
@@ -61,6 +72,13 @@ export default function AboutFloatingMenu({
   };
 
   useEffect(() => {
+    isVisibleRef.current = isVisible;
+    if (!isVisible) {
+      clearCloseTimer();
+    }
+  }, [isVisible]);
+
+  useEffect(() => {
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
@@ -71,14 +89,15 @@ export default function AboutFloatingMenu({
   // Listens for the GSAP ScrollTrigger to force the menu open
   useEffect(() => {
     const handleForceOpen = () => {
+      if (!isVisibleRef.current) return;
       clearCloseTimer();
       setIsExpanded(true);
-      
-      // Optional: Auto-collapse it after 2 seconds if they don't interact
+
+      // Auto-collapse after 2.5 seconds if the visitor does not interact
       closeTimerRef.current = window.setTimeout(() => {
         setIsExpanded(false);
         closeTimerRef.current = null;
-      }, 2500); 
+      }, 2500);
     };
 
     window.addEventListener("force-menu-open", handleForceOpen);
@@ -114,6 +133,7 @@ export default function AboutFloatingMenu({
         className="grid h-14 w-14 shrink-0 place-items-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
         type="button"
         onClick={() => {
+          if (!isVisibleRef.current) return;
           clearCloseTimer();
           setIsExpanded((value) => !value);
         }}

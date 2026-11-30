@@ -18,7 +18,13 @@ import AboutSplit from "./ui/AboutSplit";
 import AboutVideo from "./ui/AboutVideo";
 
 export default function About() {
-  const { isProgrammaticNavRef } = useScrollContext();
+  const {
+    isProgrammaticNavRef,
+    isTransitioningRef,
+    isReducedMotion,
+    setActiveZone,
+    pixelTransitionTo,
+  } = useScrollContext();
   const [activePersonality, setActivePersonality] =
     useState<AboutPersonality>("split");
   const [renderedPersonality, setRenderedPersonality] =
@@ -28,6 +34,7 @@ export default function About() {
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const hasEnteredRef = useRef(false);
+  const isInAboutRef = useRef(false);
   const activeTimelineRef = useRef<gsap.core.Timeline | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -42,126 +49,135 @@ export default function About() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const context = gsap.context(() => {
-      if (!sectionRef.current) return;
+    const mm = gsap.matchMedia();
 
-      // --- SCROLL ENTRY / EXIT ANIMATIONS ---
-      let hasPulsed = false;
-      let stormTriggered = false;
-      let stormTl: gsap.core.Timeline | null = null;
+    mm.add(
+      {
+        isDesktop: "(min-width: 768px)",
+        reduceMotion: "(prefers-reduced-motion: reduce)",
+      },
+      (context) => {
+        const { isDesktop, reduceMotion } = context.conditions ?? {};
+        if (!sectionRef.current) return;
 
-      // 1. Snapping between Hero and About
-      ScrollTrigger.create({
-        trigger: "#hero-section",
-        start: "top top",
-        end: "bottom top",
-        snap: {
-          snapTo: (value) =>
-            isProgrammaticNavRef.current ? value : value >= 0.5 ? 1 : 0,
-          duration: { min: 0.5, max: 0.8 },
-          delay: 0.1,
-          ease: "power1.inOut",
-        },
-      });
+        // Mobile (<768px) or reduced-motion: unpinned vertical flow with immediate reveal
+        if (!isDesktop || reduceMotion) {
+          hasEnteredRef.current = true;
+          isInAboutRef.current = true;
+          setHasEntered(true);
 
-      // 2. Main About Interaction & Pinning
-      ScrollTrigger.create({
-        id: "about-pin",
-        trigger: sectionRef.current,
-        start: "top top",
-        end: "+=6000",
-        pin: true,
-        // Scrolling DOWN into About
-        onEnter: () => {
+          ScrollTrigger.create({
+            trigger: sectionRef.current,
+            start: "top 65%",
+            end: "bottom 35%",
+            onEnter: () => {
+              setIsMenuVisible(true);
+              setActiveZone("about");
+            },
+            onEnterBack: () => {
+              setIsMenuVisible(true);
+              setActiveZone("about");
+            },
+            onLeave: () => setIsMenuVisible(false),
+            onLeaveBack: () => setIsMenuVisible(false),
+          });
+          return;
+        }
+
+        // Desktop motion branch: independent pin (+=1400) + 25% scroll-intent menu gate
+        let hasOpenedOnScroll = false;
+
+        const handleEnterAbout = () => {
+          isInAboutRef.current = true;
+          hasOpenedOnScroll = false;
+          if (!isProgrammaticNavRef.current) {
+            setActiveZone("about");
+          }
           setIsMenuVisible(true);
+
           if (!hasEnteredRef.current) {
             hasEnteredRef.current = true;
             setHasEntered(true);
-          } else {
+          } else if (
+            !activeTimelineRef.current ||
+            activeTimelineRef.current.progress() === 0 ||
+            activeTimelineRef.current.reversed()
+          ) {
             activeTimelineRef.current?.timeScale(1).play(0);
           }
-        },
-        onUpdate: (self) => {
-          if (isProgrammaticNavRef.current) return;
-          // Trigger the EXPANSION and PULSE only after scrolling ~15%
-          if (self.progress > 0.15 && !hasPulsed) {
-            hasPulsed = true;
-            window.dispatchEvent(new Event("force-menu-open"));
-            gsap.fromTo(
-              "#about-floating-menu",
-              { boxShadow: "0px 0px 0px rgba(34,211,238,0)" },
-              {
-                boxShadow: "0px 0px 40px rgba(34,211,238,0.8)",
-                yoyo: true,
-                repeat: 3,
-                duration: 0.2,
-                ease: "power2.out",
-              },
-            );
-          }
-        },
-        // Scrolling UP into About (From Projects section)
-        onEnterBack: () => {
-          setIsMenuVisible(true);
-          activeTimelineRef.current?.timeScale(1).play(0);
+        };
 
-          // User scrolled back up! Fix the stuck storm wipe!
-          if (stormTriggered) {
-            stormTriggered = false;
-            if (stormTl) stormTl.kill();
-            gsap.to("#storm-wipe", {
-              opacity: 0,
-              scale: 0,
-              duration: 0.5,
-              ease: "power2.out",
-            });
-          }
-        },
-        onLeave: () => {
-          // Reverse the animation smoothly to hide it
-          activeTimelineRef.current?.timeScale(1.5).reverse();
+        ScrollTrigger.create({
+          id: "about-pin",
+          trigger: sectionRef.current,
+          start: "top top",
+          end: "+=1400",
+          pin: true,
+          refreshPriority: 2,
+          onEnter: handleEnterAbout,
+          onEnterBack: handleEnterAbout,
+          onUpdate: (self) => {
+            if (isProgrammaticNavRef.current || isTransitioningRef.current) {
+              return;
+            }
 
-          if (isProgrammaticNavRef.current) return;
+            if (
+              self.direction === 1 &&
+              self.progress >= 0.25 &&
+              !hasOpenedOnScroll
+            ) {
+              hasOpenedOnScroll = true;
+              window.dispatchEvent(new Event("force-menu-open"));
+              context.add(() => {
+                gsap.killTweensOf("#about-floating-menu");
+                gsap.fromTo(
+                  "#about-floating-menu",
+                  { boxShadow: "0px 0px 0px rgba(34,211,238,0)" },
+                  {
+                    boxShadow: "0px 0px 32px rgba(34,211,238,0.85)",
+                    yoyo: true,
+                    repeat: 3,
+                    duration: 0.18,
+                    ease: "power2.out",
+                  },
+                );
+              });
+            }
+          },
+          onLeave: () => {
+            isInAboutRef.current = false;
+            setIsMenuVisible(false);
+            activeTimelineRef.current?.timeScale(1.5).reverse();
 
-          // Trigger the Storm Wipe transition as we leave
-          if (!stormTriggered) {
-            stormTriggered = true;
-            stormTl = gsap.timeline();
-            stormTl
-              .to(
-                "#storm-wipe",
-                {
-                  opacity: 1,
-                  scale: 150,
-                  duration: 1.2,
-                  ease: "expo.inOut",
-                },
-                0,
-              )
-              .to(
-                "#storm-wipe",
-                {
-                  opacity: 0,
-                  duration: 0.8,
-                  ease: "power2.inOut",
-                },
-                "+=0.2",
-              );
-          }
-        },
-        // Scrolling UP away from About (Back to Hero)
-        onLeaveBack: () => {
-          activeTimelineRef.current?.timeScale(1.5).reverse();
-          hasPulsed = false; // Reset pulse so it can trigger again next time
-        },
-      });
-    }, sectionRef);
+            if (!isTransitioningRef.current && !isProgrammaticNavRef.current) {
+              const projSt = ScrollTrigger.getById("projects-horizontal");
+              const target = projSt
+                ? Math.ceil(projSt.start)
+                : "#projects-section";
+              pixelTransitionTo(target, "projects");
+            }
+          },
+          onLeaveBack: () => {
+            isInAboutRef.current = false;
+            setIsMenuVisible(false);
+            hasOpenedOnScroll = false;
+            activeTimelineRef.current?.timeScale(1.5).reverse();
+          },
+        });
+      },
+    );
 
     return () => {
       activeTimelineRef.current?.kill();
-      context.revert();
+      gsap.killTweensOf("#about-floating-menu");
+      mm.revert();
     };
-  }, [isProgrammaticNavRef]);
+  }, [
+    isProgrammaticNavRef,
+    isTransitioningRef,
+    pixelTransitionTo,
+    setActiveZone,
+  ]);
 
   // --- TAB SWITCHING EXIT ANIMATION ---
   useEffect(() => {
@@ -169,26 +185,23 @@ export default function About() {
 
     let isCancelled = false;
 
-    // If it hasn't loaded yet, swap instantly
-    if (!hasEntered || !rootRef.current) {
+    // Swap immediately if About hasn't entered, reduced-motion is active, or rootRef is missing
+    if (!hasEntered || isReducedMotion || !rootRef.current) {
       setRenderedPersonality(activePersonality);
       return;
     }
 
     const currentRoot = rootRef.current;
 
-    // Explicit, highly-visible Exit Animation
     gsap.to(currentRoot, {
-      y: 40,               // Drops down
-      opacity: 0,          // Fades out
-      scale: 0.95,         // Shrinks slightly
-      filter: "blur(8px)", // Cinematic blur
-      duration: 0.35,      // Fast but perceptible
-      ease: "power2.in",   // Accelerates out
+      y: 40,
+      opacity: 0,
+      scale: 0.95,
+      filter: "blur(8px)",
+      duration: 0.35,
+      ease: "power2.in",
       onComplete: () => {
         if (!isCancelled) {
-          // Once the exit is done, swap the component!
-          // The new component's entry animation will automatically reset the blur/opacity.
           setRenderedPersonality(activePersonality);
         }
       },
@@ -198,7 +211,7 @@ export default function About() {
       isCancelled = true;
       gsap.killTweensOf(currentRoot);
     };
-  }, [activePersonality, renderedPersonality, hasEntered]);
+  }, [activePersonality, renderedPersonality, hasEntered, isReducedMotion]);
 
   useEffect(() => {
     if (!hasEntered) return;
@@ -212,17 +225,13 @@ export default function About() {
         avatarRef: splitAvatarRef,
         rightRef: splitRightRef,
       });
-    }
-
-    if (renderedPersonality === "resume") {
+    } else if (renderedPersonality === "resume") {
       activeTimelineRef.current = playResumeEntry({
         rootRef,
         panelRef: resumePanelRef,
         detailsRef: resumeDetailsRef,
       });
-    }
-
-    if (renderedPersonality === "video") {
+    } else if (renderedPersonality === "video") {
       activeTimelineRef.current = playVideoEntry({
         rootRef,
         frameRef: videoFrameRef,
@@ -230,10 +239,17 @@ export default function About() {
       });
     }
 
+    if (isReducedMotion) {
+      activeTimelineRef.current?.progress(1);
+    } else if (!isInAboutRef.current) {
+      // WR-05: Prevent async exit completion outside About from playing new tab forward while hidden
+      activeTimelineRef.current?.progress(0).pause();
+    }
+
     return () => {
       activeTimelineRef.current?.kill();
     };
-  }, [renderedPersonality, hasEntered]);
+  }, [renderedPersonality, hasEntered, isReducedMotion]);
 
   const renderPersonality = () => {
     if (renderedPersonality === "resume") {
@@ -270,10 +286,9 @@ export default function About() {
     <section
       id="about-section"
       ref={sectionRef}
-      className="noise relative z-30 flex h-screen items-center justify-center overflow-hidden bg-blue-950"
+      className="noise relative z-30 flex min-h-screen items-center justify-center overflow-x-hidden bg-[#0f2854] motion-reduce:h-auto motion-reduce:min-h-screen motion-reduce:overflow-visible md:h-screen md:overflow-hidden"
     >
       <BackgroundAbout />
-      {/* <div className="pointer-events-none absolute top-0 right-0 left-0 z-30 h-12.5 w-full bg-[#19202F]" /> */}
       <HeroClouds baseY={-500} />
       {renderPersonality()}
       <AboutFloatingMenu

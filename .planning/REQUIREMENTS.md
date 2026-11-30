@@ -15,11 +15,11 @@
 ### Scroll Choreography & Responsive Experience
 
 - [ ] **CHOR-01**: Scrolling down to ~50% of `#hero-section` automatically smooth-scrolls to `#about-section` and stops cleanly at About without overshooting into Projects
-- [ ] **CHOR-02**: Scrolling up from `#about-section` automatically smooth-scrolls back to `#hero-section` (`0`) and settles cleanly, while returning upward from Projects lands at About without immediately jumping to Hero
-- [ ] **CHOR-03**: Inside `#about-section`, scrolling past the initial rest state triggers `AboutFloatingMenu` open/pulse feedback once per entry before continued scrolling advances into Projects
-- [ ] **CHOR-04**: `AboutFloatingMenu` is visible only while `#about-section` is active and hides automatically on `onLeave` and `onLeaveBack`
-- [ ] **CHOR-05**: Leaving About downward fires a `12×8` `pixel-transition` curtain and snaps directly onto the horizontal-scrolling Projects track (`0%`), scrolling past the left edge of Projects upward fires the reverse `pixel-transition` snap back to About, and completing the horizontal track hands back to normal vertical scroll for `#contact-section` (with `#storm-wipe` removed)
-- [ ] **CHOR-06**: Viewports `<768px` use a responsive vertical, touch-friendly layout (via `gsap.matchMedia()`) without pinned horizontal traps, and `prefers-reduced-motion` disables auto-snapping/pinned scroll motion while keeping all sections reachable
+- [x] **CHOR-02**: Scrolling up from `#about-section` automatically smooth-scrolls back to `#hero-section` (`0`) and settles cleanly, while returning upward from Projects lands at About without immediately jumping to Hero
+- [x] **CHOR-03**: Inside `#about-section`, scrolling past the initial rest state triggers `AboutFloatingMenu` open/pulse feedback once per entry before continued scrolling advances into Projects
+- [x] **CHOR-04**: `AboutFloatingMenu` is visible only while `#about-section` is active and hides automatically on `onLeave` and `onLeaveBack`
+- [x] **CHOR-05**: Leaving About downward fires a `12×8` `pixel-transition` curtain and snaps directly onto the horizontal-scrolling Projects track (`0%`), scrolling past the left edge of Projects upward fires the reverse `pixel-transition` snap back to About, and completing the horizontal track hands back to normal vertical scroll for `#contact-section` (with `#storm-wipe` removed)
+- [x] **CHOR-06**: Viewports `<768px` use a responsive vertical, touch-friendly layout (via `gsap.matchMedia()`) without pinned horizontal traps, and `prefers-reduced-motion` disables auto-snapping/pinned scroll motion while keeping all sections reachable
 
 ### Rendering & Frontend Optimization
 
@@ -51,11 +51,11 @@
 | SCRL-03 | Phase 1 | Complete |
 | SCRL-04 | Phase 1 | Complete |
 | CHOR-01 | Phase 2 | Pending |
-| CHOR-02 | Phase 2 | Pending |
-| CHOR-03 | Phase 2 | Pending |
-| CHOR-04 | Phase 2 | Pending |
-| CHOR-05 | Phase 2 | Pending |
-| CHOR-06 | Phase 2 | Pending |
+| CHOR-02 | Phase 2 | Complete |
+| CHOR-03 | Phase 2 | Complete |
+| CHOR-04 | Phase 2 | Complete |
+| CHOR-05 | Phase 2 | Complete |
+| CHOR-06 | Phase 2 | Complete |
 | PERF-01 | Phase 3 | Pending |
 | PERF-02 | Phase 3 | Pending |
 | PERF-03 | Phase 3 | Pending |

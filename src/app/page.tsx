@@ -5,6 +5,7 @@ import Hero from "@/components/hero/Hero";
 import About from "@/components/about/About";
 import Project from "@/components/projects/Projects";
 import Contact from "@/components/contact/Contact";
+import ContactScene from "@/components/contact-demo/ContactScene";
 
 export default function Home() {
   return (
@@ -15,6 +16,7 @@ export default function Home() {
       <About />
       <Project />
       <Contact />
+      <ContactScene />
     </main>
   );
 }

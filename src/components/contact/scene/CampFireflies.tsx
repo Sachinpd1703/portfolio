@@ -299,3 +299,82 @@ export function CampFireflies({
     </nav>
   );
 }
+
+interface AmbientFireflySpec {
+  leftPct: number;
+  bottomPct: number;
+  sizePx: number;
+  freqX: number;
+  freqY: number;
+  phase: number;
+}
+
+const AMBIENT_FIREFLIES: AmbientFireflySpec[] = [
+  { leftPct: 16, bottomPct: 68, sizePx: 6, freqX: 0.0007, freqY: 0.001, phase: 0.4 },
+  { leftPct: 38, bottomPct: 44, sizePx: 5, freqX: 0.0009, freqY: 0.0007, phase: 1.9 },
+  { leftPct: 62, bottomPct: 76, sizePx: 7, freqX: 0.0006, freqY: 0.00085, phase: 3.1 },
+  { leftPct: 78, bottomPct: 34, sizePx: 5, freqX: 0.00085, freqY: 0.00075, phase: 4.7 },
+  { leftPct: 48, bottomPct: 18, sizePx: 6, freqX: 0.00075, freqY: 0.00095, phase: 5.5 },
+];
+
+export function AmbientFireflies({
+  active,
+  reduced,
+}: {
+  active: boolean;
+  reduced: boolean;
+}) {
+  const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    if (reduced) {
+      dotRefs.current.forEach((el) => {
+        if (el) el.style.transform = "translate3d(0px, 0px, 0)";
+      });
+      return;
+    }
+
+    if (!active) return;
+
+    let rafId = 0;
+    const loop = (now: number) => {
+      for (let i = 0; i < AMBIENT_FIREFLIES.length; i++) {
+        const dot = AMBIENT_FIREFLIES[i];
+        const el = dotRefs.current[i];
+        if (!el) continue;
+        const dx = Math.sin(now * dot.freqX + dot.phase) * 14;
+        const dy = Math.cos(now * dot.freqY + dot.phase * 1.4) * 10;
+        const pulse = 0.52 + 0.48 * Math.sin(now * 0.0024 + dot.phase * 2);
+        el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+        el.style.opacity = pulse.toFixed(3);
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [active, reduced]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none relative h-full w-full"
+    >
+      {AMBIENT_FIREFLIES.map((dot, idx) => (
+        <span
+          key={idx}
+          ref={(el) => {
+            dotRefs.current[idx] = el;
+          }}
+          className="absolute rounded-full bg-amber-200 shadow-[0_0_12px_4px_rgba(253,224,71,0.58)] will-change-transform"
+          style={{
+            left: `${dot.leftPct}%`,
+            bottom: `${dot.bottomPct}%`,
+            width: `${dot.sizePx}px`,
+            height: `${dot.sizePx}px`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}

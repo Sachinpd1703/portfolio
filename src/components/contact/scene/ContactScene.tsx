@@ -11,7 +11,8 @@ import {
   type FormEvent,
   type MouseEvent,
 } from "react";
-import { CampFireflies } from "./CampFireflies";
+import { AmbientFireflies, CampFireflies } from "./CampFireflies";
+import { CampRiverCanvas } from "./CampRiverCanvas";
 import { CampStarField, type CampStarFieldHandle } from "./CampStarField";
 import { Campfire, type FireIntensity } from "./Campfire";
 import { ContactFormCard } from "./ContactFormCard";
@@ -138,10 +139,14 @@ export default function ContactScene() {
   const sendButtonRef = useRef<HTMLButtonElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const lanternElRef = useRef<HTMLDivElement>(null);
+  const fireAnchorRef = useRef<HTMLDivElement>(null);
+  const reedSwayRef = useRef<HTMLDivElement>(null);
+  const leftReedSwayRef = useRef<HTMLDivElement>(null);
 
   const typingTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const rabbitTimerRef = useRef<number | null>(null);
 
   const [isActive, setIsActive] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -150,6 +155,7 @@ export default function ContactScene() {
   const [isTyping, setIsTyping] = useState(false);
   const [isBursting, setIsBursting] = useState(false);
   const [lanternLit, setLanternLit] = useState(true);
+  const [rabbitHopping, setRabbitHopping] = useState(false);
 
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
@@ -197,6 +203,9 @@ export default function ContactScene() {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
+      if (rabbitTimerRef.current !== null) {
+        window.clearTimeout(rabbitTimerRef.current);
+      }
     };
   }, []);
 
@@ -218,6 +227,36 @@ export default function ContactScene() {
 
   const [skyLayerRef, forestLayerRef, campLayerRef, foregroundLayerRef] =
     layerRefs;
+
+  // Gentle cursor-coupled wind sway for foreground reeds and foliage
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      if (reedSwayRef.current) reedSwayRef.current.style.transform = "rotate(0deg)";
+      if (leftReedSwayRef.current)
+        leftReedSwayRef.current.style.transform = "rotate(0deg)";
+      return;
+    }
+
+    if (!isActive) return;
+
+    let rafId = 0;
+    const loop = (now: number) => {
+      const windX = smoothedNormRef.current?.x ?? 0;
+      const swayRight = Math.sin(now * 0.0014) * 1.4 + windX * 2.8;
+      const swayLeft = Math.sin(now * 0.0012 + 1.2) * 1.2 + windX * 2.2;
+
+      if (reedSwayRef.current) {
+        reedSwayRef.current.style.transform = `rotate(${swayRight.toFixed(2)}deg)`;
+      }
+      if (leftReedSwayRef.current) {
+        leftReedSwayRef.current.style.transform = `rotate(${swayLeft.toFixed(2)}deg)`;
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [isActive, prefersReducedMotion, smoothedNormRef]);
 
   // Animate the sent-message sky lantern up into the night sky, then pin a star
   useEffect(() => {
@@ -252,7 +291,22 @@ export default function ContactScene() {
   const handleSkyClick = (e: MouseEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
     if (target.closest("button, a, form, input, textarea, label")) return;
+    // Ignore lower river & bank zone so water clicks trigger ripples cleanly
+    const rect = sectionRef.current?.getBoundingClientRect();
+    if (rect && e.clientY > rect.bottom - rect.height * 0.2) return;
     starFieldRef.current?.shoot();
+  };
+
+  const triggerRabbitHop = () => {
+    if (prefersReducedMotion) return;
+    setRabbitHopping(true);
+    if (rabbitTimerRef.current !== null) {
+      window.clearTimeout(rabbitTimerRef.current);
+    }
+    rabbitTimerRef.current = window.setTimeout(() => {
+      setRabbitHopping(false);
+      rabbitTimerRef.current = null;
+    }, 520);
   };
 
   const cycleFire = () => {
@@ -427,7 +481,7 @@ export default function ContactScene() {
         </svg>
 
         <div className="relative mx-auto h-full w-full max-w-[1620px]">
-          <div className="absolute bottom-[64px] left-1/2 aspect-[16/10] w-[min(94vw,540px)] -translate-x-1/2 sm:bottom-[clamp(44px,6.4vh,86px)] lg:left-[1%] lg:w-[min(55vw,calc(62vh*1.6),960px)] lg:translate-x-0">
+          <div className="absolute bottom-[74px] left-1/2 aspect-[16/10] w-[min(94vw,540px)] -translate-x-1/2 sm:bottom-[clamp(66px,8.6vh,114px)] lg:left-[1%] lg:w-[min(55vw,calc(62vh*1.6),960px)] lg:translate-x-0">
             {/* Shared clearing ground mat under log, campfire, lantern & tent entrance */}
             <div
               aria-hidden="true"
@@ -506,7 +560,10 @@ export default function ContactScene() {
             />
 
             {/* Interactive Campfire using camp-fire-wood.svg */}
-            <div className="pointer-events-auto absolute bottom-[7%] left-[29%] z-20 w-[16.5%]">
+            <div
+              ref={fireAnchorRef}
+              className="pointer-events-auto absolute bottom-[9%] left-[29%] z-20 w-[16.5%]"
+            >
               <Campfire
                 intensity={effectiveFireIntensity}
                 fireRgb={FIRE_RGB}
@@ -560,33 +617,149 @@ export default function ContactScene() {
         </div>
       </div>
 
-      {/* Layer 3: Foreground cloud/bush ridge dipping low across the clearing */}
+      {/* Layer 3A: Interactive Center River Pond + Campfire Reflection + Waterfall Lip */}
       <div
-        ref={foregroundLayerRef}
-        className="pointer-events-none absolute -inset-x-[6%] -bottom-[3%] z-10 h-[12.5%] min-h-[72px] max-h-[155px] will-change-transform"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[17%] min-h-[90px] max-h-[172px]"
         aria-hidden="true"
       >
-        <svg
-          viewBox="0 0 1920 220"
-          preserveAspectRatio="none"
-          className="h-full w-full"
-        >
-          <path
-            d="M0 54 C90 36 190 58 265 112 C345 148 440 122 540 138 C675 158 785 156 940 156 C1080 156 1210 136 1350 138 C1490 140 1620 110 1740 74 C1810 54 1875 44 1920 40 L1920 220 L0 220 Z"
-            fill="#0c1124"
-          />
-          <path
-            d="M0 54 C90 36 190 58 265 112 C345 148 440 122 540 138 C675 158 785 156 940 156 C1080 156 1210 136 1350 138 C1490 140 1620 110 1740 74 C1810 54 1875 44 1920 40"
-            fill="none"
-            stroke="#2b3766"
-            strokeWidth="2.5"
-            opacity="0.78"
-          />
-        </svg>
+        <CampRiverCanvas
+          active={isActive}
+          reduced={prefersReducedMotion}
+          fireRgb={FIRE_RGB}
+          fireIntensity={effectiveFireIntensity}
+          fireAnchorRef={fireAnchorRef}
+        />
       </div>
 
-      {/* Foreground Content Frame (clean sky on left; pills + liquid-glass form on right) */}
-      <div className="pointer-events-none relative z-20 mx-auto flex w-full max-w-[1620px] flex-1 flex-col px-6 pt-24 pb-[calc(min(64vw,370px)+36px)] sm:px-10 sm:pb-[min(64vw,370px)] md:pt-28 lg:pb-14">
+      {/* Layer 3B: Foreground Riverbank Rocks, Spiky Reeds & Ambient Right-Bank Fireflies */}
+      <div
+        ref={foregroundLayerRef}
+        className="pointer-events-none absolute -inset-x-[4%] -bottom-[18px] z-10 h-[34%] min-h-[190px] max-h-[340px] pb-[18px] will-change-transform"
+        aria-hidden="true"
+      >
+        <div className="relative mx-auto h-full w-full max-w-[1680px]">
+          {/* Left bank reeds peeking beside the mossy boulder */}
+          <div
+            ref={leftReedSwayRef}
+            style={{ transformOrigin: "30% 100%" }}
+            className="absolute bottom-0 left-[-4%] w-[clamp(140px,19vw,295px)] opacity-90 sm:left-[-2%]"
+          >
+            <Image
+              src="/camp/black-spike-grass.svg"
+              alt=""
+              width={1140}
+              height={1158}
+              unoptimized
+              className="block h-auto w-full -scale-x-100 brightness-90"
+            />
+          </div>
+
+          {/* Left mossy boulder framing social fireflies */}
+          <Image
+            src="/camp/left-rock.svg"
+            alt=""
+            width={730}
+            height={457}
+            unoptimized
+            className="absolute bottom-0 left-[-2%] w-[clamp(175px,34vw,430px)] drop-shadow-[0_-6px_18px_rgba(4,7,22,0.55)] sm:left-[-1%] sm:w-[clamp(235px,26vw,445px)]"
+          />
+
+          {/* Left shoreline pebbles */}
+          <Image
+            src="/camp/small-rock.svg"
+            alt=""
+            width={44}
+            height={22}
+            unoptimized
+            className="absolute bottom-[16px] left-[22%] w-[clamp(24px,2.5vw,42px)] opacity-90 sm:left-[23.5%]"
+          />
+          <Image
+            src="/camp/small-rock.svg"
+            alt=""
+            width={44}
+            height={22}
+            unoptimized
+            className="absolute bottom-[32px] left-[28%] hidden w-[clamp(18px,1.8vw,30px)] opacity-75 sm:block"
+          />
+
+          {/* Right shoreline stones & right bank mossy boulder */}
+          <Image
+            src="/camp/small-rock.svg"
+            alt=""
+            width={44}
+            height={22}
+            unoptimized
+            className="absolute right-[28%] bottom-[30px] hidden w-[clamp(20px,1.9vw,34px)] opacity-80 sm:block"
+          />
+          <Image
+            src="/camp/medium-rock.svg"
+            alt=""
+            width={274}
+            height={131}
+            unoptimized
+            className="absolute right-[20%] bottom-[6px] w-[clamp(58px,6.8vw,116px)] opacity-95 drop-shadow-[0_4px_10px_rgba(4,7,22,0.65)] sm:right-[21.5%]"
+          />
+
+          {/* Right spiky ferns / branch silhouette framing below & behind form card */}
+          <div
+            ref={reedSwayRef}
+            style={{ transformOrigin: "78% 100%" }}
+            className="absolute right-[-3%] bottom-0 w-[clamp(165px,23vw,365px)] opacity-95 sm:right-[-1%]"
+          >
+            <Image
+              src="/camp/black-spike-grass.svg"
+              alt=""
+              width={1140}
+              height={1158}
+              unoptimized
+              className="block h-auto w-full"
+            />
+          </div>
+
+          <Image
+            src="/camp/right-rock.svg"
+            alt=""
+            width={730}
+            height={389}
+            unoptimized
+            className="absolute right-[-2%] bottom-0 w-[clamp(170px,33vw,405px)] drop-shadow-[0_-6px_18px_rgba(4,7,22,0.58)] sm:right-[-1%] sm:w-[clamp(230px,25.5vw,430px)]"
+          />
+
+          {/* Decorative ambient fireflies drifting gently over the right bushes */}
+          <div className="absolute right-[4%] bottom-[12%] h-[48%] w-[24%] min-w-[130px] max-w-[340px]">
+            <AmbientFireflies
+              active={isActive}
+              reduced={prefersReducedMotion}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Rabbit perched atop the right mossy bank (clear of form inputs) */}
+      <button
+        type="button"
+        onMouseEnter={triggerRabbitHop}
+        onClick={triggerRabbitHop}
+        aria-label="Curious campfire rabbit"
+        className="pointer-events-auto absolute right-[clamp(18px,5.2vw,96px)] bottom-[clamp(44px,6.4vh,72px)] z-20 w-[clamp(54px,6vw,98px)] cursor-pointer rounded-full outline-none transition-transform duration-300 focus-visible:ring-2 focus-visible:ring-amber-200 sm:bottom-[clamp(56px,7.8vh,104px)]"
+        style={{
+          transform: rabbitHopping
+            ? "translate3d(0, -10px, 0) rotate(-4deg) scale(1.04)"
+            : "translate3d(0, 0, 0) rotate(0deg) scale(1)",
+        }}
+      >
+        <Image
+          src="/camp/rabit.svg"
+          alt=""
+          width={1045}
+          height={1045}
+          unoptimized
+          className="block h-auto w-full drop-shadow-[0_6px_14px_rgba(4,7,22,0.72)]"
+        />
+      </button>
+
+      {/* Foreground Content Frame (clean sky on left; liquid-glass form on right above bank) */}
+      <div className="pointer-events-none relative z-20 mx-auto flex w-full max-w-[1620px] flex-1 flex-col px-6 pt-24 pb-[calc(min(64vw,370px)+48px)] sm:px-10 sm:pb-[min(64vw,370px)] md:pt-28 lg:pb-24">
         <div className="text-center">
           <h2
             className={`${capriola.className} text-4xl tracking-normal drop-shadow-[0_0_24px_rgba(255,255,255,0.22)] sm:text-5xl md:text-6xl`}
@@ -596,7 +769,7 @@ export default function ContactScene() {
         </div>
 
         {/* Open night sky on the left + Liquid-Glass Form Card on the right */}
-        <div className="mt-8 flex flex-1 items-start justify-center lg:mt-10 lg:items-center lg:justify-end">
+        <div className="mt-8 flex flex-1 items-start justify-center lg:mt-6 lg:-translate-y-4 lg:items-center lg:justify-end">
           <div className="w-full max-w-md">
             <ContactFormCard
               fireRgb={FIRE_RGB}
@@ -614,8 +787,8 @@ export default function ContactScene() {
         </div>
       </div>
 
-      {/* Firefly Social Links & Copy Toast (tucked into bottom-left foreground ridge) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 mx-auto flex max-w-[1620px] flex-col items-start gap-1.5 px-5 sm:bottom-2.5 sm:px-8">
+      {/* Firefly Social Links & Copy Toast (hovering over bottom-left mossy rock) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 mx-auto flex max-w-[1620px] flex-col items-start gap-1.5 px-4 sm:bottom-4 sm:px-8">
         {toast && (
           <p
             role="status"

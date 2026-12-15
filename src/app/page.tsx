@@ -18,7 +18,7 @@ export default function Home() {
       <Project />
       <Contact />
       {/* <Footer /> */}
-      <ContactScene />
+      {/* <ContactScene /> */}
     </main>
   );
 }

@@ -1,8 +1,10 @@
 // src/components/projects/Project1.tsx
 export default function Project1() {
   return (
-    <div className="flex h-full w-full items-center justify-center border-r border-white/10 bg-[#17243e]">
-      <h1 className="text-5xl font-bold text-white">Project 1: FocusFlow</h1>
+    <div className="flex h-auto min-h-[50vh] w-full flex-1 items-center justify-center border-b border-white/10 bg-[#17243e] px-4 py-12 md:p-6 md:motion-safe:h-full md:motion-safe:min-h-full md:motion-safe:border-r md:motion-safe:border-b-0">
+      <h2 className="text-center text-2xl font-bold text-white md:text-5xl">
+        Project 1: FocusFlow
+      </h2>
     </div>
   );
 }

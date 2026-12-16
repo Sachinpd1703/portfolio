@@ -11,8 +11,6 @@ export const metadata: Metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -23,20 +21,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
+                let shouldShow = true;
                 try {
                   const visitData = localStorage.getItem("devSplashData");
                   const TEN_MINUTES = 10 * 60 * 1000;
-                  let shouldShow = true;
                   if (visitData) {
-                    const { timestamp } = JSON.parse(visitData);
-                    if (new Date().getTime() - timestamp <= TEN_MINUTES) {
+                    const parsed = JSON.parse(visitData);
+                    if (
+                      parsed &&
+                      typeof parsed.timestamp === "number" &&
+                      Number.isFinite(parsed.timestamp) &&
+                      Date.now() - parsed.timestamp <= TEN_MINUTES
+                    ) {
                       shouldShow = false;
                     }
                   }
-                  if (shouldShow) {
-                    document.documentElement.classList.add('splash-active');
-                  }
                 } catch (e) {}
+                if (shouldShow) {
+                  document.documentElement.classList.add('splash-active');
+                }
               })();
             `,
           }}
@@ -45,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: `
               /* This CSS runs instantly before the page is even parsed */
+              html.splash-active,
               .splash-active body {
                 overflow: hidden !important;
               }
@@ -59,8 +63,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <DevelopmentSplash />
         <ScrollProvider>
+          <DevelopmentSplash />
           {children}
         </ScrollProvider>
       </body>

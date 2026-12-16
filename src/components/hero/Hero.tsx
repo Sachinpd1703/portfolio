@@ -1,7 +1,10 @@
 // src/components/hero/Hero.tsx
 "use client";
 
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { useScrollContext } from "@/components/providers/ScrollProvider";
 import HeroBackground from "./HeroBackground";
 import HeroParticles from "./HeroParticles";
 import HeroCharacter from "./HeroCharacter";
@@ -10,32 +13,127 @@ import { HeroLeftContent, HeroRightContent } from "./HeroContent";
 import BackgroundClouds from "./clouds/BackgroundClouds";
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const {
+    activeZoneRef,
+    isProgrammaticNavRef,
+    isSnappingRef,
+    isCooldownRef,
+    isTransitioningRef,
+    setActiveZone,
+    snapWithCooldown,
+  } = useScrollContext();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      {
+        isDesktop: "(min-width: 768px)",
+        reduceMotion: "(prefers-reduced-motion: reduce)",
+      },
+      (context) => {
+        const { isDesktop, reduceMotion } = context.conditions ?? {};
+        if (!isDesktop || reduceMotion || !sectionRef.current) return;
+
+        ScrollTrigger.create({
+          id: "hero-snap",
+          trigger: sectionRef.current,
+          start: "top top",
+          end: "bottom top",
+          refreshPriority: 3,
+          onLeaveBack: () => {
+            if (
+              !isSnappingRef.current &&
+              !isProgrammaticNavRef.current &&
+              !isTransitioningRef.current
+            ) {
+              setActiveZone("hero");
+            }
+          },
+          onUpdate: (self) => {
+            if (
+              self.progress <= 0.02 &&
+              !isSnappingRef.current &&
+              !isProgrammaticNavRef.current &&
+              !isTransitioningRef.current
+            ) {
+              if (activeZoneRef.current !== "hero") {
+                setActiveZone("hero");
+              }
+              return;
+            }
+
+            if (
+              isProgrammaticNavRef.current ||
+              isSnappingRef.current ||
+              isCooldownRef.current ||
+              isTransitioningRef.current
+            ) {
+              return;
+            }
+
+            if (
+              self.direction === 1 &&
+              self.progress >= 0.48 &&
+              activeZoneRef.current === "hero"
+            ) {
+              const aboutSt = ScrollTrigger.getById("about-pin");
+              const target = aboutSt
+                ? Math.ceil(aboutSt.start)
+                : "#about-section";
+              snapWithCooldown(target, "about", 300);
+            } else if (
+              self.direction === -1 &&
+              self.progress < 0.99 &&
+              activeZoneRef.current === "about"
+            ) {
+              snapWithCooldown(0, "hero", 300);
+            }
+          },
+        });
+      },
+    );
+
+    return () => mm.revert();
+  }, [
+    activeZoneRef,
+    isCooldownRef,
+    isProgrammaticNavRef,
+    isSnappingRef,
+    isTransitioningRef,
+    setActiveZone,
+    snapWithCooldown,
+  ]);
+
   return (
     /* THE INVISIBLE SPACER
        This is a normal relative section that takes up exactly 1 screen height.
        'overflow-hidden' and 'max-w-full' ensure no scrollbars are triggered.
     */
-    <section 
-      id="hero-section" 
-      className="relative h-screen w-full max-w-full overflow-hidden z-0"
+    <section
+      id="hero-section"
+      ref={sectionRef}
+      className="relative z-0 h-screen w-full max-w-full overflow-hidden"
     >
-      
       {/* LAYER 1: BACK FROZEN LAYER
           'fixed inset-0' handles full screen coverage more reliably than h-screen w-full.
       */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute left-1/2 top-1/2 z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/20 blur-3xl" />
         <HeroBackground />
         <HeroParticles />
         <BackgroundClouds />
-        
+
         {/* BIG BACKGROUND TYPOGRAPHY */}
-        <div className="pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden">
+        <div className="pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2 overflow-hidden select-none">
           <motion.h1
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.15 }}
             transition={{ duration: 1.5 }}
-            className="text-[24vw] font-black uppercase leading-none tracking-[-0.08em] text-white"
+            className="text-[24vw] leading-none font-black tracking-[-0.08em] text-white uppercase"
           >
             SACHIN
           </motion.h1>
@@ -67,7 +165,6 @@ export default function Hero() {
           </div>
         </div>
       </div>
-
     </section>
   );
 }

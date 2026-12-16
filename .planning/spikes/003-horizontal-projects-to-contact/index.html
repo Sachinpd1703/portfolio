@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spike 003 — Full Choreography: Bidirectional Snap + Pixel-Snap + Horizontal Projects</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #060b19;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 950;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(6, 11, 25, 0.72);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    header nav { display: flex; gap: 1.25rem; }
+    header nav button {
+      background: transparent;
+      color: #cbd5e1;
+      border: 0;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+    }
+    header nav button:hover { color: #38bdf8; }
+
+    .v-section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 5rem 2rem 2rem;
+      position: relative;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    #hero-section { background: radial-gradient(circle at 50% 35%, #16336d 0%, #060b19 75%); }
+    #about-section { background: radial-gradient(circle at 50% 50%, #0f2854 0%, #071126 80%); }
+    #contact-section { background: radial-gradient(circle at 50% 60%, #111c3a 0%, #060b19 80%); }
+
+    /* Pixel Transition Grid Overlay */
+    #pixel-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 850;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      pointer-events: none;
+    }
+    .pixel-tile {
+      background: #1d4ed8;
+      opacity: 0;
+      transform: scale(0.4);
+      will-change: transform, opacity;
+    }
+    .pixel-tile.alt { background: #0f2854; }
+    .pixel-tile.accent { background: #22d3ee; }
+
+    /* Horizontal Projects Section */
+    #projects-section {
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0b1d40 0%, #0f2854 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .projects-header {
+      position: absolute;
+      top: 4.5rem;
+      left: 2rem;
+      right: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .projects-track {
+      display: flex;
+      height: 100%;
+      width: max-content;
+      align-items: center;
+      padding: 4rem 10vw 2rem;
+      gap: 6vw;
+      will-change: transform;
+    }
+    .project-card {
+      width: min(76vw, 760px);
+      height: min(64vh, 460px);
+      flex-shrink: 0;
+      border-radius: 24px;
+      padding: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .project-card h2 { font-size: clamp(1.8rem, 3.5vw, 2.8rem); }
+    .project-card p { color: #cbd5e1; text-align: left; max-width: 48ch; }
+
+    @media (max-width: 767px), (prefers-reduced-motion: reduce) {
+      #projects-section {
+        height: auto;
+        overflow: visible;
+        padding: 5rem 1.25rem 3rem;
+      }
+      .projects-header { position: static; margin-bottom: 1.5rem; }
+      .projects-track {
+        flex-direction: column;
+        width: 100%;
+        padding: 0;
+        gap: 1.5rem;
+      }
+      .project-card { width: 100%; height: auto; min-height: 260px; }
+    }
+
+    h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); margin-bottom: 0.75rem; }
+    p { max-width: 58ch; text-align: center; color: #94a3b8; line-height: 1.6; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      margin-bottom: 1rem;
+    }
+
+    #about-floating-menu {
+      position: fixed;
+      bottom: 2rem;
+      left: 2rem;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(15, 40, 84, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px) scale(0.92);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #about-floating-menu.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    #about-floating-menu .menu-tabs { display: flex; gap: 0.35rem; overflow: hidden; max-width: 0; opacity: 0; transition: max-width 0.35s ease, opacity 0.25s ease; }
+    #about-floating-menu.expanded .menu-tabs { max-width: 240px; opacity: 1; }
+    .pill-btn { background: rgba(255,255,255,0.1); color: #e2e8f0; border: 0; border-radius: 999px; padding: 0.4rem 0.8rem; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .pill-btn.active { background: #22d3ee; color: #031122; }
+
+    .hud {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      width: 320px;
+      background: rgba(8, 15, 34, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 0.8rem;
+      font-size: 12px;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+    .hud h3 { font-size: 12px; color: #38bdf8; margin-bottom: 0.4rem; }
+    .hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; margin-bottom: 0.5rem; }
+    .hud-log { max-height: 110px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 11px; background: rgba(0,0,0,0.35); padding: 0.45rem; border-radius: 8px; margin-bottom: 0.5rem; }
+    .hud button { background: #0ea5e9; color: #031122; border: 0; border-radius: 6px; padding: 0.35rem 0.65rem; font-weight: 600; font-size: 11px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="pixel-transition" aria-hidden="true"></div>
+
+  <header>
+    <strong>SACHIN (SPIKE 003)</strong>
+    <nav>
+      <button data-nav="hero">Home</button>
+      <button data-nav="about">About</button>
+      <button data-nav="projects">Projects</button>
+      <button data-nav="contact">Contact</button>
+    </nav>
+  </header>
+
+  <div class="hud" aria-live="polite">
+    <h3>Spike 003 — End-to-End Scroll HUD</h3>
+    <div class="hud-grid">
+      <div>Section: <strong id="hud-sec">HERO</strong></div>
+      <div>Proj Track: <strong id="hud-proj">0%</strong></div>
+      <div>Menu Vis: <strong id="hud-vis">false</strong></div>
+      <div>Mode: <strong id="hud-mode">desktop</strong></div>
+    </div>
+    <div class="hud-log" id="hud-log"></div>
+    <button id="btn-export">Export JSON</button>
+  </div>
+
+  <div id="about-floating-menu">
+    <button class="pill-btn" id="menu-toggle">Menu</button>
+    <div class="menu-tabs">
+      <button class="pill-btn active" data-tab="split">Split</button>
+      <button class="pill-btn" data-tab="resume">Resume</button>
+      <button class="pill-btn" data-tab="video">Video</button>
+    </div>
+  </div>
+
+  <section id="hero-section" class="v-section">
+    <span class="badge">1. HERO (VERTICAL)</span>
+    <h1>Hero Section</h1>
+    <p>Scroll past ~50% to snap cleanly to About. Scrolling up from About sends you cleanly back to Hero.</p>
+  </section>
+
+  <section id="about-section" class="v-section">
+    <span class="badge">2. ABOUT (PINNED + PIXEL SNAP)</span>
+    <h1>About Section</h1>
+    <p id="about-tab-label">View: SPLIT. Scroll down to open AboutFloatingMenu; keep scrolling to play the pixel-transition and snap directly into Horizontal Projects — or scroll up to return to Hero.</p>
+  </section>
+
+  <section id="projects-section">
+    <div class="projects-header">
+      <span class="badge">3. PROJECTS (HORIZONTAL SCROLL)</span>
+      <span id="proj-counter" class="badge">0%</span>
+    </div>
+    <div class="projects-track" id="projects-track">
+      <article class="project-card">
+        <span class="badge">01 / 04</span>
+        <h2>FocusFlow</h2>
+        <p>Landed straight here after the `pixel-transition` snap! Scrolling back UP past the left edge runs the reverse `pixel-transition` snap back to About.</p>
+      </article>
+      <article class="project-card">
+        <span class="badge">02 / 04</span>
+        <h2>Suggapanchhi</h2>
+        <p>Dynamic horizontal card 2. Smoothly scrubs left as you scroll vertically on desktop, or stacks vertically on mobile (&lt;768px).</p>
+      </article>
+      <article class="project-card">
+        <span class="badge">03 / 04</span>
+        <h2>MetaGuard</h2>
+        <p>Dynamic horizontal card 3. No `fixed inset-0 z-50` overlay fighting `About` or `Navbar`.</p>
+      </article>
+      <article class="project-card">
+        <span class="badge">04 / 04</span>
+        <h2>Scroll Architecture</h2>
+        <p>Dynamic horizontal card 4. Continuing past the end unpins cleanly and hands back to normal vertical scrolling for Contact.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="contact-section" class="v-section">
+    <span class="badge">4. CONTACT (VERTICAL RESUMES)</span>
+    <h1>Contact Section</h1>
+    <p>Normal vertical scrolling resumes here after the horizontal Projects track completes.</p>
+  </section>
+
+  <script src="../../../node_modules/lenis/dist/lenis.min.js"></script>
+  <script src="../../../node_modules/gsap/dist/gsap.min.js"></script>
+  <script src="../../../node_modules/gsap/dist/ScrollTrigger.min.js"></script>
+  <script>
+    (function () {
+      gsap.registerPlugin(ScrollTrigger);
+
+      const events = [];
+      const logEl = document.getElementById("hud-log");
+      const secEl = document.getElementById("hud-sec");
+      const projEl = document.getElementById("hud-proj");
+      const projCounterEl = document.getElementById("proj-counter");
+      const visEl = document.getElementById("hud-vis");
+      const modeEl = document.getElementById("hud-mode");
+      const menuEl = document.getElementById("about-floating-menu");
+      const trackEl = document.getElementById("projects-track");
+      const pixelRoot = document.getElementById("pixel-transition");
+
+      // Populate 12x8 pixel grid once
+      const tiles = [];
+      for (let i = 0; i < 96; i++) {
+        const tile = document.createElement("div");
+        const r = Math.random();
+        tile.className = r < 0.08 ? "pixel-tile accent" : r < 0.45 ? "pixel-tile alt" : "pixel-tile";
+        pixelRoot.appendChild(tile);
+        tiles.push(tile);
+      }
+
+      let pixelTl = null;
+      function clearPixelTransition() {
+        if (pixelTl) { pixelTl.kill(); pixelTl = null; }
+        gsap.set(tiles, { opacity: 0, scale: 0.4 });
+      }
+
+      function logEvent(tag, msg, meta = {}) {
+        events.push({ ts: new Date().toISOString(), tag, msg, ...meta });
+        const line = document.createElement("div");
+        line.textContent = `[${tag}] ${msg}`;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      const lenis = new Lenis({ duration: 0.9, smoothWheel: true });
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((time) => lenis.raf(time * 1000));
+      gsap.ticker.lagSmoothing(0);
+
+      let isSnapping = false;
+      let isCooldown = false;
+      let isTransitioning = false;
+      let isProgrammaticNav = false;
+      let activeZone = "hero"; // "hero" | "about" | "projects" | "contact"
+      let isMenuVisible = false;
+      let isExpanded = false;
+      let hasOpenedOnScroll = false;
+      let collapseTimer = null;
+
+      lenis.on("virtual-scroll", () => (isSnapping || isCooldown || isTransitioning ? false : undefined));
+
+      function setMenuVisible(next) {
+        isMenuVisible = next;
+        visEl.textContent = String(next);
+        menuEl.classList.toggle("visible", next);
+        if (!next) {
+          isExpanded = false;
+          menuEl.classList.remove("expanded");
+        }
+      }
+
+      function snapWithCooldown(target, nextZone, label) {
+        isSnapping = true;
+        logEvent("SNAP_START", label);
+        lenis.scrollTo(target, {
+          lock: true,
+          duration: 0.85,
+          onComplete: () => {
+            isSnapping = false;
+            isCooldown = true;
+            activeZone = nextZone;
+            secEl.textContent = nextZone.toUpperCase();
+            lenis.stop();
+            setTimeout(() => {
+              isCooldown = false;
+              lenis.start();
+            }, 300);
+          },
+        });
+      }
+
+      // Bidirectional pixel-transition + behind-curtain snap (About <-> Projects)
+      function pixelTransitionTo(target, nextZone, directionLabel, onReveal) {
+        if (isTransitioning || isSnapping || isProgrammaticNav) return;
+        if (pixelTl) pixelTl.kill();
+
+        isTransitioning = true;
+        isSnapping = true;
+        lenis.stop();
+        logEvent("PIXEL_SNAP_START", `Covering (${directionLabel}) -> snapping to ${nextZone}`);
+
+        pixelTl = gsap.timeline();
+        pixelTl.fromTo(
+          tiles,
+          { opacity: 0, scale: 0.4 },
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.14,
+            stagger: { amount: 0.22, from: "random" },
+            ease: "power2.out",
+            onComplete: () => {
+              lenis.start();
+              lenis.scrollTo(target, {
+                lock: true,
+                force: true,
+                duration: 0.45,
+                onComplete: () => {
+                  activeZone = nextZone;
+                  secEl.textContent = nextZone.toUpperCase();
+                  if (onReveal) onReveal();
+                  lenis.stop();
+                  gsap.to(tiles, {
+                    opacity: 0,
+                    scale: 0.4,
+                    duration: 0.16,
+                    stagger: { amount: 0.24, from: "random" },
+                    ease: "power2.in",
+                    onComplete: () => {
+                      isSnapping = false;
+                      isCooldown = true;
+                      logEvent("PIXEL_SNAP_DONE", `Revealed ${nextZone}`, { scrollY: Math.round(window.scrollY) });
+                      setTimeout(() => {
+                        isCooldown = false;
+                        isTransitioning = false;
+                        lenis.start();
+                      }, 280);
+                    },
+                  });
+                },
+              });
+            },
+          }
+        );
+      }
+
+      const mm = gsap.matchMedia();
+
+      mm.add(
+        {
+          isDesktop: "(min-width: 768px)",
+          reduceMotion: "(prefers-reduced-motion: reduce)",
+        },
+        (context) => {
+          const { isDesktop, reduceMotion } = context.conditions;
+          modeEl.textContent = reduceMotion ? "reduced-motion" : isDesktop ? "desktop" : "mobile";
+
+          if (!isDesktop || reduceMotion) {
+            setMenuVisible(false);
+            clearPixelTransition();
+            logEvent("MODE", "Mobile or reduced-motion active — native vertical flow");
+            return;
+          }
+
+          // 1. Bidirectional Hero <-> About snap
+          ScrollTrigger.create({
+            id: "hero-snap",
+            trigger: "#hero-section",
+            start: "top top",
+            end: "bottom top",
+            onUpdate: (self) => {
+              if (isProgrammaticNav || isSnapping || isCooldown || isTransitioning) return;
+
+              if (self.direction === 1 && self.progress >= 0.48 && activeZone === "hero") {
+                const aboutSt = ScrollTrigger.getById("about-pin");
+                snapWithCooldown(aboutSt ? aboutSt.start : "#about-section", "about", "Hero ~50% -> About");
+                return;
+              }
+
+              if (self.direction === -1 && self.progress <= 0.95 && self.progress > 0.02 && activeZone === "about") {
+                snapWithCooldown(0, "hero", "Scrolled up from About -> Hero");
+              }
+            },
+          });
+
+          // 2. About pin + Floating Menu gate + Forward Pixel-Snap to Projects
+          ScrollTrigger.create({
+            id: "about-pin",
+            trigger: "#about-section",
+            start: "top top",
+            end: "+=1400",
+            pin: true,
+            onEnter: () => {
+              if (isTransitioning) return;
+              activeZone = "about";
+              secEl.textContent = "ABOUT";
+              setMenuVisible(true);
+              hasOpenedOnScroll = false;
+            },
+            onEnterBack: () => {
+              if (isTransitioning) return;
+              activeZone = "about";
+              secEl.textContent = "ABOUT";
+              setMenuVisible(true);
+              hasOpenedOnScroll = false;
+            },
+            onUpdate: (self) => {
+              if (!isProgrammaticNav && !isTransitioning && self.direction === 1 && self.progress >= 0.25 && !hasOpenedOnScroll) {
+                hasOpenedOnScroll = true;
+                isExpanded = true;
+                menuEl.classList.add("expanded");
+                clearTimeout(collapseTimer);
+                gsap.fromTo(
+                  menuEl,
+                  { boxShadow: "0px 0px 0px rgba(34,211,238,0)" },
+                  { boxShadow: "0px 0px 32px rgba(34,211,238,0.85)", yoyo: true, repeat: 3, duration: 0.18 }
+                );
+                logEvent("ABOUT_MENU", "Intent threshold reached — menu opened & pulsed");
+                collapseTimer = setTimeout(() => {
+                  if (isMenuVisible) {
+                    isExpanded = false;
+                    menuEl.classList.remove("expanded");
+                  }
+                }, 2500);
+              }
+            },
+            onLeave: () => {
+              if (isTransitioning || isProgrammaticNav) return;
+              clearTimeout(collapseTimer);
+              setMenuVisible(false);
+              const projSt = ScrollTrigger.getById("projects-horizontal");
+              pixelTransitionTo(projSt ? projSt.start : "#projects-section", "projects", "about->projects", () => {
+                projEl.textContent = "0%";
+                projCounterEl.textContent = "0%";
+              });
+            },
+            onLeaveBack: () => {
+              if (isTransitioning) return;
+              clearTimeout(collapseTimer);
+              setMenuVisible(false);
+              hasOpenedOnScroll = false;
+              secEl.textContent = "HERO";
+            },
+          });
+
+          // 3. Projects horizontal scroll + Reverse Pixel-Snap on upward exit
+          const getDistance = () => Math.max(0, trackEl.scrollWidth - window.innerWidth);
+          gsap.to(trackEl, {
+            x: () => -getDistance(),
+            ease: "none",
+            scrollTrigger: {
+              id: "projects-horizontal",
+              trigger: "#projects-section",
+              start: "top top",
+              end: () => "+=" + getDistance(),
+              pin: true,
+              scrub: 0.8,
+              invalidateOnRefresh: true,
+              onEnter: () => {
+                if (isTransitioning) return;
+                activeZone = "projects";
+                secEl.textContent = "PROJECTS";
+                logEvent("PROJ_ENTER", "Entered horizontal Projects");
+              },
+              onEnterBack: () => {
+                if (isTransitioning) return;
+                activeZone = "projects";
+                secEl.textContent = "PROJECTS";
+              },
+              onUpdate: (self) => {
+                const pct = Math.round(self.progress * 100) + "%";
+                projEl.textContent = pct;
+                projCounterEl.textContent = pct;
+              },
+              onLeave: () => {
+                activeZone = "contact";
+                secEl.textContent = "CONTACT";
+                logEvent("PROJ_LEAVE", "Exited horizontal Projects -> vertical Contact");
+              },
+              onLeaveBack: () => {
+                if (isTransitioning || isProgrammaticNav || isSnapping || isCooldown) return;
+                if (activeZone === "projects") {
+                  const aboutSt = ScrollTrigger.getById("about-pin");
+                  pixelTransitionTo(aboutSt ? aboutSt.start : "#about-section", "about", "projects->about", () => {
+                    setMenuVisible(true);
+                    hasOpenedOnScroll = false;
+                  });
+                }
+              },
+            },
+          });
+
+          // 4. Contact section indicator
+          ScrollTrigger.create({
+            id: "contact-trigger",
+            trigger: "#contact-section",
+            start: "top center",
+            onEnter: () => { activeZone = "contact"; secEl.textContent = "CONTACT"; },
+            onEnterBack: () => { activeZone = "contact"; secEl.textContent = "CONTACT"; },
+          });
+        }
+      );
+
+      // Navbar navigation using ScrollTrigger start positions + snap/pixel bypass
+      function scrollToSection(key) {
+        isProgrammaticNav = true;
+        isSnapping = false;
+        isCooldown = false;
+        isTransitioning = false;
+        clearPixelTransition();
+        lenis.start();
+
+        let target = 0;
+        if (key === "hero") {
+          target = 0;
+        } else if (key === "about") {
+          target = ScrollTrigger.getById("about-pin")?.start ?? "#about-section";
+        } else if (key === "projects") {
+          target = ScrollTrigger.getById("projects-horizontal")?.start ?? "#projects-section";
+        } else if (key === "contact") {
+          target = ScrollTrigger.getById("contact-trigger")?.trigger ?? "#contact-section";
+        }
+
+        logEvent("NAV", "Jumping via Lenis to " + key, { target: typeof target === "number" ? Math.round(target) : key });
+        lenis.scrollTo(target, {
+          lock: true,
+          duration: 1.0,
+          onComplete: () => {
+            activeZone = key;
+            secEl.textContent = key.toUpperCase();
+            setMenuVisible(key === "about");
+            isProgrammaticNav = false;
+            logEvent("NAV_DONE", "Arrived at " + key, { scrollY: Math.round(window.scrollY) });
+          },
+        });
+      }
+
+      document.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => scrollToSection(btn.dataset.nav));
+      });
+
+      document.getElementById("menu-toggle").addEventListener("click", () => {
+        isExpanded = !isExpanded;
+        menuEl.classList.toggle("expanded", isExpanded);
+      });
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("about-tab-label").textContent = "View: " + btn.dataset.tab.toUpperCase();
+        });
+      });
+
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ summary: { count: events.length }, events }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "spike-003-events.json"; a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      window.__SPIKE_003__ = {
+        getEvents: () => events,
+        scrollToSection,
+        getTriggers: () => ({
+          aboutStart: ScrollTrigger.getById("about-pin")?.start,
+          aboutEnd: ScrollTrigger.getById("about-pin")?.end,
+          projectsStart: ScrollTrigger.getById("projects-horizontal")?.start,
+          projectsEnd: ScrollTrigger.getById("projects-horizontal")?.end,
+        }),
+      };
+
+      logEvent("INIT", "Spike 003 initialized (bidirectional Hero<->About + bidirectional pixel-snap About<->Projects)");
+    })();
+  </script>
+</body>
+</html>

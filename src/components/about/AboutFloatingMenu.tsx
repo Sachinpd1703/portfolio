@@ -27,15 +27,26 @@ export default function AboutFloatingMenu({
   setActivePersonality,
 }: AboutFloatingMenuProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [prevIsVisible, setPrevIsVisible] = useState(isVisible);
   const closeTimerRef = useRef<number | null>(null);
+  const isVisibleRef = useRef(isVisible);
+  const pointerFocusRef = useRef(false);
+
+  if (isVisible !== prevIsVisible) {
+    setPrevIsVisible(isVisible);
+    if (!isVisible) {
+      setIsExpanded(false);
+    }
+  }
+
   const isMenuExpanded = isVisible && isExpanded;
 
   const containerRef = useLiquidGlass({
-    scale: -140,      // strong magnification bulge at the edges
-    chroma: 8,        // vivid prism chromatic aberration fringe
-    border: 0.08,     // border refraction inset ratio
-    blur: 3,          // background blur
-    saturate: 1.6,    // rich backdrop saturation boost
+    scale: -140, // strong magnification bulge at the edges
+    chroma: 8, // vivid prism chromatic aberration fringe
+    border: 0.08, // border refraction inset ratio
+    blur: 3, // background blur
+    saturate: 1.6, // rich backdrop saturation boost
     fallbackBlur: 16, // frosted blur fallback for Safari/Firefox
   }) as React.RefObject<HTMLDivElement>;
 
@@ -47,6 +58,7 @@ export default function AboutFloatingMenu({
   };
 
   const openMenu = () => {
+    if (!isVisibleRef.current) return;
     clearCloseTimer();
     setIsExpanded(true);
   };
@@ -61,6 +73,14 @@ export default function AboutFloatingMenu({
   };
 
   useEffect(() => {
+    isVisibleRef.current = isVisible;
+    if (!isVisible) {
+      clearCloseTimer();
+      pointerFocusRef.current = false;
+    }
+  }, [isVisible]);
+
+  useEffect(() => {
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
@@ -71,14 +91,15 @@ export default function AboutFloatingMenu({
   // Listens for the GSAP ScrollTrigger to force the menu open
   useEffect(() => {
     const handleForceOpen = () => {
+      if (!isVisibleRef.current) return;
       clearCloseTimer();
       setIsExpanded(true);
-      
-      // Optional: Auto-collapse it after 2 seconds if they don't interact
+
+      // Auto-collapse after 2.5 seconds if the visitor does not interact
       closeTimerRef.current = window.setTimeout(() => {
         setIsExpanded(false);
         closeTimerRef.current = null;
-      }, 2500); 
+      }, 2500);
     };
 
     window.addEventListener("force-menu-open", handleForceOpen);
@@ -90,6 +111,7 @@ export default function AboutFloatingMenu({
       ref={containerRef}
       id="about-floating-menu"
       aria-hidden={!isVisible}
+      inert={!isVisible}
       className={[
         "fixed bottom-8 left-8 z-50 flex h-14 items-center overflow-hidden border border-cyan-300/20 bg-gradient-to-b from-slate-950/30 to-slate-950/50 text-white shadow-[0_4px_34px_rgba(34,211,238,0.35),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-8px_20px_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-500 ease-out",
         isVisible
@@ -99,21 +121,33 @@ export default function AboutFloatingMenu({
           ? "w-[min(88vw,28rem)] rounded-full px-2"
           : "w-14 rounded-full px-0",
       ].join(" ")}
+      onPointerDownCapture={() => {
+        pointerFocusRef.current = true;
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           closeMenuAfterDelay();
         }
       }}
-      onFocus={openMenu}
+      onFocus={() => {
+        if (pointerFocusRef.current) {
+          pointerFocusRef.current = false;
+          return;
+        }
+        openMenu();
+      }}
       onMouseEnter={openMenu}
       onMouseLeave={closeMenuAfterDelay}
     >
       <button
         aria-label="Toggle about menu"
         aria-expanded={isMenuExpanded}
+        tabIndex={isVisible ? 0 : -1}
         className="grid h-14 w-14 shrink-0 place-items-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
         type="button"
         onClick={() => {
+          pointerFocusRef.current = false;
+          if (!isVisibleRef.current) return;
           clearCloseTimer();
           setIsExpanded((value) => !value);
         }}
@@ -124,7 +158,7 @@ export default function AboutFloatingMenu({
             alt="About menu avatar"
             fill
             sizes="44px"
-            className="animate-spin object-cover [animation-duration:6s]"
+            className="animate-spin object-cover [animation-duration:6s] motion-reduce:animate-none"
           />
         </span>
       </button>
@@ -141,6 +175,7 @@ export default function AboutFloatingMenu({
           return (
             <button
               key={id}
+              tabIndex={isVisible ? 0 : -1}
               className={[
                 "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-xs font-semibold transition sm:text-sm",
                 isActive
@@ -148,7 +183,10 @@ export default function AboutFloatingMenu({
                   : "text-cyan-100 hover:bg-white/10 hover:text-white",
               ].join(" ")}
               type="button"
-              onClick={() => setActivePersonality(id)}
+              onClick={() => {
+                pointerFocusRef.current = false;
+                setActivePersonality(id);
+              }}
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="truncate">{label}</span>

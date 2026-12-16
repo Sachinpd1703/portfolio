@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spike 001 — Bidirectional Hero ↔ About Snap (Lenis + GSAP)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #060b19;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      position: relative;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    #hero-section {
+      background: radial-gradient(circle at 50% 35%, #16336d 0%, #060b19 75%);
+    }
+    #about-section {
+      background: radial-gradient(circle at 50% 50%, #0f2854 0%, #071126 80%);
+    }
+    #next-section {
+      background: #0a1428;
+    }
+    .threshold-line {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed rgba(34, 211, 238, 0.55);
+      pointer-events: none;
+    }
+    .threshold-line span {
+      position: absolute;
+      right: 1.5rem;
+      top: -1.4rem;
+      font-size: 12px;
+      color: #22d3ee;
+      background: rgba(6, 11, 25, 0.85);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 0.75rem; }
+    p { max-width: 58ch; text-align: center; color: #94a3b8; line-height: 1.6; }
+    .hud {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      width: 340px;
+      background: rgba(8, 15, 34, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 0.9rem;
+      font-size: 12px;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+    .hud h3 { font-size: 13px; color: #38bdf8; margin-bottom: 0.5rem; }
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+    .hud-log {
+      max-height: 150px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      background: rgba(0,0,0,0.35);
+      padding: 0.5rem;
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      line-height: 1.45;
+    }
+    .hud-actions { display: flex; gap: 0.5rem; }
+    button {
+      background: #0ea5e9;
+      color: #031122;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: rgba(255,255,255,0.12);
+      color: #f8fafc;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud" aria-live="polite">
+    <h3>Spike 001 — Bidirectional Hero ↔ About HUD</h3>
+    <div class="hud-grid">
+      <div>Scroll Y: <strong id="hud-y">0</strong>px</div>
+      <div>Hero Prog: <strong id="hud-prog">0%</strong></div>
+      <div>Direction: <strong id="hud-dir">idle</strong></div>
+      <div>State: <strong id="hud-state">HERO</strong></div>
+    </div>
+    <div class="hud-log" id="hud-log"></div>
+    <div class="hud-actions">
+      <button id="btn-top">Reset Top</button>
+      <button id="btn-export" class="secondary">Export JSON</button>
+    </div>
+  </div>
+
+  <section id="hero-section">
+    <div class="threshold-line"><span>~50% Downward Snap Line</span></div>
+    <span class="badge">SECTION 1 — HERO</span>
+    <h1>Hero Section</h1>
+    <p>Scroll down past ~50% of Hero → auto-glides to About and stops cleanly. Then scroll up from About → auto-glides back to the top of Hero and stops cleanly.</p>
+  </section>
+
+  <section id="about-section">
+    <span class="badge">SECTION 2 — ABOUT (BIDIRECTIONAL STOP)</span>
+    <h1>About Section</h1>
+    <p>You stop cleanly here on arrival. Scrolling <strong>UP</strong> from About immediately glides you back to Hero (`top: 0`). Scrolling <strong>DOWN</strong> continues into Next Section.</p>
+  </section>
+
+  <section id="next-section">
+    <span class="badge">SECTION 3 — NEXT SECTION</span>
+    <h1>Next Section</h1>
+    <p>Reached after scrolling past About. Scrolling up from here returns freely into About without pulling you back into Hero unless you scroll up again from About.</p>
+  </section>
+
+  <script src="../../../node_modules/lenis/dist/lenis.min.js"></script>
+  <script src="../../../node_modules/gsap/dist/gsap.min.js"></script>
+  <script src="../../../node_modules/gsap/dist/ScrollTrigger.min.js"></script>
+  <script>
+    (function () {
+      gsap.registerPlugin(ScrollTrigger);
+
+      const events = [];
+      const logEl = document.getElementById("hud-log");
+      const yEl = document.getElementById("hud-y");
+      const progEl = document.getElementById("hud-prog");
+      const dirEl = document.getElementById("hud-dir");
+      const stateEl = document.getElementById("hud-state");
+
+      function logEvent(tag, msg, meta = {}) {
+        const entry = { ts: new Date().toISOString(), tag, msg, ...meta };
+        events.push(entry);
+        const line = document.createElement("div");
+        line.textContent = `[${tag}] ${msg}`;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      const lenis = new Lenis({
+        duration: 0.9,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
+
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((time) => lenis.raf(time * 1000));
+      gsap.ticker.lagSmoothing(0);
+
+      let isSnapping = false;
+      let isCooldown = false;
+      let activeZone = "hero"; // "hero" | "about" | "next"
+
+      // Absorb residual wheel/trackpad inertia during snap + 320ms settle window
+      lenis.on("virtual-scroll", () => {
+        if (isSnapping || isCooldown) {
+          return false;
+        }
+      });
+
+      function snapWithCooldown(target, nextZone, label) {
+        isSnapping = true;
+        stateEl.textContent = `SNAPPING -> ${nextZone.toUpperCase()}`;
+        logEvent("SNAP_START", label);
+
+        lenis.scrollTo(target, {
+          lock: true,
+          duration: 0.85,
+          onComplete: () => {
+            isSnapping = false;
+            isCooldown = true;
+            activeZone = nextZone;
+            lenis.stop();
+            stateEl.textContent = `AT ${nextZone.toUpperCase()} (SETTLED)`;
+            logEvent("SNAP_END", `Settled at ${nextZone}; absorbing inertia for 320ms`, {
+              scrollY: Math.round(window.scrollY),
+            });
+
+            setTimeout(() => {
+              isCooldown = false;
+              lenis.start();
+              logEvent("READY", `Scroll unlocked at ${nextZone}`);
+            }, 320);
+          },
+        });
+      }
+
+      ScrollTrigger.create({
+        trigger: "#hero-section",
+        start: "top top",
+        end: "bottom top",
+        onUpdate: (self) => {
+          yEl.textContent = Math.round(window.scrollY);
+          progEl.textContent = Math.round(self.progress * 100) + "%";
+          dirEl.textContent = self.direction === 1 ? "down" : "up";
+
+          if (isSnapping || isCooldown) return;
+
+          // Downward: crossing ~50% of Hero snaps smoothly to About
+          if (self.direction === 1 && self.progress >= 0.48 && activeZone === "hero") {
+            snapWithCooldown("#about-section", "about", "Hero crossed ~50% downward -> About");
+            return;
+          }
+
+          // Upward: scrolling up out of About into Hero zone (< 95%) snaps smoothly back to Hero top
+          if (self.direction === -1 && self.progress <= 0.95 && self.progress > 0.02 && activeZone === "about") {
+            snapWithCooldown(0, "hero", "Scrolled up from About -> Hero");
+          }
+        },
+      });
+
+      ScrollTrigger.create({
+        trigger: "#about-section",
+        start: "top top",
+        end: "bottom top",
+        onEnter: () => {
+          if (!isSnapping) activeZone = "about";
+          stateEl.textContent = "ABOUT";
+        },
+        onEnterBack: () => {
+          // Returning from Next Section into About sets zone back to "about" without auto-snapping to Hero
+          activeZone = "about";
+          stateEl.textContent = "ABOUT (FROM NEXT)";
+          logEvent("ENTER_BACK", "Returned to About from Next Section");
+        },
+        onLeave: () => {
+          activeZone = "next";
+          stateEl.textContent = "NEXT";
+        },
+      });
+
+      document.getElementById("btn-top").addEventListener("click", () => {
+        isSnapping = false;
+        isCooldown = false;
+        activeZone = "hero";
+        lenis.start();
+        lenis.scrollTo(0, { immediate: true });
+        stateEl.textContent = "HERO";
+        logEvent("MANUAL", "Reset to top");
+      });
+
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ summary: { count: events.length }, events }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "spike-001-events.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      window.__SPIKE_001__ = {
+        getEvents: () => events,
+        getState: () => ({ isSnapping, isCooldown, activeZone, scrollY: window.scrollY }),
+      };
+
+      logEvent("INIT", "Spike 001 initialized (bidirectional Hero <-> About snap)");
+    })();
+  </script>
+</body>
+</html>

@@ -1,165 +1,231 @@
 // src/components/projects/Projects.tsx
 "use client";
 
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import ScrollTrigger from "gsap/dist/ScrollTrigger";
+import { useEffect, useRef, useState } from "react";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { useScrollContext } from "@/components/providers/ScrollProvider";
 import Project1 from "./Project1";
 import Project2 from "./Project2";
 import Project3 from "./Project3";
 
+const projectPanels = [
+  { id: "focusflow", Component: Project1 },
+  { id: "suggapanchhi", Component: Project2 },
+  { id: "metaguard", Component: Project3 },
+];
+
 export default function Projects() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const slideContainerRef = useRef<HTMLDivElement>(null);
-  
-  // Refs for each project panel
-  const panel1Ref = useRef<HTMLDivElement>(null);
-  const panel2Ref = useRef<HTMLDivElement>(null);
-  const panel3Ref = useRef<HTMLDivElement>(null);
+  const {
+    activeZoneRef,
+    isCooldownRef,
+    isProgrammaticNavRef,
+    isSnappingRef,
+    isTransitioningRef,
+    pixelTransitionTo,
+    setActiveZone,
+  } = useScrollContext();
+  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [progressPct, setProgressPct] = useState(0);
 
   useEffect(() => {
-    // Register ScrollTrigger if not already done globally
-    gsap.registerPlugin(ScrollTrigger);
+    if (typeof window === "undefined") return;
 
-    // Use gsap.context for safe React cleanup
-    const ctx = gsap.context(() => {
-      // Initial state: hidden and container in place
-      gsap.set(sectionRef.current, { autoAlpha: 0 });
-      gsap.set(slideContainerRef.current, { x: 0 });
+    const mm = gsap.matchMedia();
 
-      // Position panels: all panels start off-screen to the right
-      gsap.set(panel1Ref.current, { x: "100vw", scale: 1, opacity: 1, transformOrigin: "left center" });
-      gsap.set(panel2Ref.current, { x: "100vw", scale: 1, opacity: 1, transformOrigin: "left center" });
-      gsap.set(panel3Ref.current, { x: "100vw", scale: 1, opacity: 1, transformOrigin: "left center" });
+    mm.add(
+      {
+        isDesktop: "(min-width: 768px)",
+        reduceMotion: "(prefers-reduced-motion: reduce)",
+      },
+      (context) => {
+        const { isDesktop, reduceMotion } = context.conditions ?? {};
 
-      // Master timeline for the entire Projects sequence
-      // We use the same trigger as About to stay perfectly in sync
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: "#about-section", // Target the About section trigger
-          start: "top top",
-          pin: false, // About component handles the pin
-          scrub: 1,
-          // Match the About section end (6000px)
-          end: "+=6000", 
-          snap: {
-            snapTo: (value) => {
-              if (value < 0.333) {
-                return value; // Keep smooth scrolling for About section tabs
-              }
-              // Snapping thresholds: 0.333 (About ends), 0.5 (Panel 1 active), 0.667 (Panel 2 active), 0.833 (Panel 3 active), 1.0 (Fade out ends)
-              const points = [0.333, 0.5, 0.667, 0.833, 1.0];
-              return points.reduce((prev, curr) => 
-                Math.abs(curr - value) < Math.abs(prev - value) ? curr : prev
-              );
-            },
-            duration: { min: 0.25, max: 0.5 },
-            delay: 0.05,
-            ease: "power2.out",
+        if (!isDesktop || reduceMotion) {
+          setProgressPct(0);
+          if (sectionRef.current) {
+            ScrollTrigger.create({
+              id: "projects-mobile-zone",
+              trigger: sectionRef.current,
+              start: "top 65%",
+              end: "bottom 35%",
+              onEnter: () => {
+                if (!isProgrammaticNavRef.current) {
+                  setActiveZone("projects");
+                }
+              },
+              onEnterBack: () => {
+                if (!isProgrammaticNavRef.current) {
+                  setActiveZone("projects");
+                }
+              },
+              onLeaveBack: () => {
+                if (!isProgrammaticNavRef.current) {
+                  setActiveZone("about");
+                }
+              },
+            });
           }
-        },
-      });
 
-      // Stage 1: Interaction Window (Wait 2000px)
-      tl.to({}, { duration: 2 }); 
+          ScrollTrigger.create({
+            id: "contact-trigger",
+            trigger: "#contact-section",
+            start: "top center",
+            onEnter: () => {
+              if (
+                !isProgrammaticNavRef.current &&
+                !isTransitioningRef.current
+              ) {
+                setActiveZone("contact");
+              }
+            },
+            onEnterBack: () => {
+              if (
+                !isProgrammaticNavRef.current &&
+                !isTransitioningRef.current
+              ) {
+                setActiveZone("contact");
+              }
+            },
+          });
+          return;
+        }
 
-      // Stage 2: Fade the Projects container in and slide Panel 1 in from the right (1000px)
-      tl.to(sectionRef.current, { autoAlpha: 1, duration: 0.2 })
-        .to(panel1Ref.current, {
-          x: 0,
+        const section = sectionRef.current;
+        const track = trackRef.current;
+        if (!section || !track) return;
+
+        const getDistance = () =>
+          Math.max(0, track.scrollWidth - window.innerWidth);
+
+        gsap.to(track, {
+          x: () => -getDistance(),
           ease: "none",
-          duration: 1, 
-        }, "-=0.2");
+          scrollTrigger: {
+            id: "projects-horizontal",
+            trigger: section,
+            start: "top top",
+            end: () => `+=${getDistance()}`,
+            pin: true,
+            scrub: 0.8,
+            invalidateOnRefresh: true,
+            refreshPriority: 1,
+            onEnter: () => {
+              if (
+                !isTransitioningRef.current &&
+                !isProgrammaticNavRef.current
+              ) {
+                setActiveZone("projects");
+              }
+            },
+            onEnterBack: () => {
+              if (
+                !isTransitioningRef.current &&
+                !isProgrammaticNavRef.current
+              ) {
+                setActiveZone("projects");
+              }
+            },
+            onUpdate: (self) => {
+              setProgressPct(Math.round(self.progress * 100));
+            },
+            onLeave: () => {
+              if (isProgrammaticNavRef.current || isTransitioningRef.current) {
+                return;
+              }
+              setActiveZone("contact");
+            },
+            onLeaveBack: () => {
+              if (
+                isTransitioningRef.current ||
+                isProgrammaticNavRef.current ||
+                isSnappingRef.current ||
+                isCooldownRef.current
+              ) {
+                return;
+              }
+              if (activeZoneRef.current === "projects") {
+                const aboutSt = ScrollTrigger.getById("about-pin");
+                const target = aboutSt
+                  ? Math.ceil(aboutSt.start)
+                  : "#about-section";
+                pixelTransitionTo(target, "about");
+              }
+            },
+          },
+        });
 
-      // Stage 3: Transition Panel 1 -> Panel 2 (1000px)
-      // Panel 1 shrinks a little bit while Panel 2 slides on top of it
-      tl.addLabel("panel2_enter")
-        .to(panel1Ref.current, {
-          scale: 0.92,
-          opacity: 0.6,
-          ease: "none",
-          duration: 1,
-        }, "panel2_enter")
-        .to(panel2Ref.current, {
-          x: 0,
-          ease: "none",
-          duration: 1,
-        }, "panel2_enter");
+        ScrollTrigger.create({
+          id: "contact-trigger",
+          trigger: "#contact-section",
+          start: "top center",
+          refreshPriority: 0,
+          onEnter: () => {
+            if (!isProgrammaticNavRef.current && !isTransitioningRef.current) {
+              setActiveZone("contact");
+            }
+          },
+          onEnterBack: () => {
+            if (!isProgrammaticNavRef.current && !isTransitioningRef.current) {
+              setActiveZone("contact");
+            }
+          },
+        });
+      },
+    );
 
-      // Stage 4: Transition Panel 2 -> Panel 3 (1000px)
-      // Panel 2 shrinks a little bit while Panel 3 slides on top of it.
-      // Panel 1 recedes further and fades out.
-      tl.addLabel("panel3_enter")
-        .to(panel2Ref.current, {
-          scale: 0.92,
-          opacity: 0.6,
-          ease: "none",
-          duration: 1,
-        }, "panel3_enter")
-        .to(panel1Ref.current, {
-          scale: 0.85,
-          opacity: 0,
-          ease: "none",
-          duration: 1,
-        }, "panel3_enter")
-        .to(panel3Ref.current, {
-          x: 0,
-          ease: "none",
-          duration: 1, 
-        }, "panel3_enter");
-
-      // Stage 5: Fade Projects section out completely (1000px)
-      // This ensures Projects is hidden before the About pin ends and Contact is scrolled to
-      tl.to(sectionRef.current, {
-        autoAlpha: 0,
-        ease: "none",
-        duration: 1,
-      });
-
-    }, sectionRef);
-
-    return () => ctx.revert(); // Cleanup on unmount
-  }, []);
+    return () => mm.revert();
+  }, [
+    activeZoneRef,
+    isCooldownRef,
+    isProgrammaticNavRef,
+    isSnappingRef,
+    isTransitioningRef,
+    pixelTransitionTo,
+    setActiveZone,
+  ]);
 
   return (
-    // 1. The Pinned Container: Fixed inset-0 to stay on top of the pinned About section.
-    // Initial invisible/autoAlpha handled by GSAP.
-    <section 
-      ref={sectionRef} 
-      className="pointer-events-none fixed inset-0 h-screen w-full overflow-hidden bg-transparent z-50"
+    <section
+      id="projects-section"
+      ref={sectionRef}
+      className="relative z-30 h-auto min-h-screen w-full overflow-visible bg-[#0f2854] md:motion-safe:h-screen md:motion-safe:overflow-hidden"
     >
-      {/* 2. The Entrance Slide Container: Starts off-screen to the right. 
-          pointer-events-auto restores interaction once this layer slides in. */}
-      <div 
-        ref={slideContainerRef}
-        className="pointer-events-auto h-full w-full bg-[#0f2854] relative overflow-hidden"
-      >
-        
-        {/* Panel 1 */}
-        <div 
-          ref={panel1Ref}
-          className="absolute inset-0 h-full w-full transform-gpu"
-        >
-          <Project1 />
-        </div>
-
-        {/* Panel 2 */}
-        <div 
-          ref={panel2Ref}
-          className="absolute inset-0 h-full w-full transform-gpu"
-        >
-          <Project2 />
-        </div>
-
-        {/* Panel 3 */}
-        <div 
-          ref={panel3Ref}
-          className="absolute inset-0 h-full w-full transform-gpu"
-        >
-          <Project3 />
-        </div>
-
+      <div className="pointer-events-none relative z-10 flex items-center justify-between px-4 pt-24 pb-4 md:px-6 md:motion-safe:absolute md:motion-safe:top-0 md:motion-safe:right-0 md:motion-safe:left-0 md:motion-safe:pb-0">
+        <span className="text-sm tracking-widest text-white/70 uppercase">
+          PROJECTS
+        </span>
+        <span className="hidden items-center rounded-full border border-[#22d3ee]/30 bg-[#0f2854]/80 px-3 py-1 text-sm text-[#22d3ee] md:motion-safe:inline-flex">
+          {progressPct}%
+        </span>
       </div>
+
+      {projectPanels.length > 0 ? (
+        <div
+          ref={trackRef}
+          id="projects-track"
+          className="flex h-auto w-full flex-col md:motion-safe:h-full md:motion-safe:w-max md:motion-safe:flex-row md:motion-safe:items-center"
+        >
+          {projectPanels.map(({ id, Component }) => (
+            <div
+              key={id}
+              className="flex h-auto min-h-[50vh] w-full shrink-0 md:motion-safe:h-full md:motion-safe:w-screen"
+            >
+              <Component />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 py-16 text-center text-white">
+          <h2 className="text-2xl font-bold md:text-5xl">
+            No projects available
+          </h2>
+          <p className="mt-4 max-w-md text-base text-white/70">
+            Project showcase cards could not be loaded. Scroll down to Contact
+            or reload the page to restore the showcase.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

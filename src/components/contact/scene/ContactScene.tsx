@@ -15,7 +15,7 @@ import { AmbientFireflies, CampFireflies } from "./CampFireflies";
 import { CampStarField, type CampStarFieldHandle } from "./CampStarField";
 import { Campfire, type FireIntensity } from "./Campfire";
 import { ContactFormCard } from "./ContactFormCard";
-import { useCampParallax } from "./useCampParallax";
+import type { CampPoint } from "./useCampParallax";
 
 const capriola = Capriola({ weight: "400", subsets: ["latin"] });
 
@@ -122,14 +122,34 @@ export default function ContactScene() {
     }, 2400);
   }, []);
 
-  // 2-layer parallax: Sky (0.22) behind unified 16:9 Master-Frame stage (0.75)
-  const { layerRefs, smoothedNormRef, clientPointerRef } = useCampParallax({
-    active: isActive,
-    reduced: prefersReducedMotion,
-    depths: [0.22, 0.75, 0, 0],
-  });
+  const smoothedNormRef = useRef<CampPoint>({ x: 0, y: 0 });
+  const clientPointerRef = useRef<CampPoint>({ x: -9999, y: -9999 });
 
-  const [skyLayerRef, stageLayerRef] = layerRefs;
+  useEffect(() => {
+    if (!isActive || prefersReducedMotion) {
+      clientPointerRef.current = { x: -9999, y: -9999 };
+      return;
+    }
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      clientPointerRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handlePointerLeave = () => {
+      clientPointerRef.current = { x: -9999, y: -9999 };
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    document.addEventListener("mouseleave", handlePointerLeave);
+    window.addEventListener("blur", handlePointerLeave);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      document.removeEventListener("mouseleave", handlePointerLeave);
+      window.removeEventListener("blur", handlePointerLeave);
+    };
+  }, [isActive, prefersReducedMotion]);
 
   // Animate the sent-message sky lantern up into the night sky, then pin a star
   useEffect(() => {
@@ -265,8 +285,7 @@ export default function ContactScene() {
     >
       {/* Layer 0: Deep midnight sky, twinkling stars, constellations & shooting stars */}
       <div
-        ref={skyLayerRef}
-        className="pointer-events-none absolute -inset-x-[6%] -top-[3%] -bottom-[3%] will-change-transform"
+        className="pointer-events-none absolute inset-0"
         aria-hidden="true"
       >
         <CampStarField
@@ -277,12 +296,9 @@ export default function ContactScene() {
         />
       </div>
 
-      {/* Layer 1: Unified 1920x1080 Stage (cover bottom-center on desktop/tablet; contain bottom on mobile) */}
-      <div
-        ref={stageLayerRef}
-        className="pointer-events-none absolute -inset-x-[4%] -top-[3%] -bottom-[3%] overflow-hidden will-change-transform"
-      >
-        <div className="absolute bottom-[3%] left-1/2 aspect-[16/9] w-[92.6%] -translate-x-1/2 sm:bottom-0 sm:w-[max(100%,189svh)]">
+      {/* Layer 1: Unified 1920x1080 Stage (exact 100% width anchored bottom-0, no parallax) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute bottom-0 left-1/2 aspect-[16/9] w-full -translate-x-1/2">
           {/* Static composite artwork (forest, mountains, tent, wooden log, campfire wood) */}
           <Image
             src="/camp/Master-Frame.svg"
@@ -383,12 +399,25 @@ export default function ContactScene() {
             />
           </button>
 
-          {/* Ambient fireflies drifting over the right-side bushes */}
+          {/* Ambient fireflies drifting over the left-side rocks and bushes */}
           <div
             aria-hidden="true"
-            className="absolute right-[4%] bottom-[8%] z-20 h-[22%] w-[16%]"
+            className="absolute bottom-[6%] left-[1%] z-20 h-[28%] w-[24%]"
           >
             <AmbientFireflies
+              side="left"
+              active={isActive}
+              reduced={prefersReducedMotion}
+            />
+          </div>
+
+          {/* Ambient fireflies drifting over the right-side rocks and bushes */}
+          <div
+            aria-hidden="true"
+            className="absolute right-[1%] bottom-[6%] z-20 h-[30%] w-[26%]"
+          >
+            <AmbientFireflies
+              side="right"
               active={isActive}
               reduced={prefersReducedMotion}
             />
@@ -426,7 +455,7 @@ export default function ContactScene() {
       </div>
 
       {/* Firefly Social Links & Copy Toast (hovering over bottom-left mossy rock) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 mx-auto flex max-w-[1620px] flex-col items-start gap-1.5 px-4 sm:bottom-4 sm:px-8">
+      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 mx-auto flex max-w-[1620px] flex-col items-start gap-1.5 px-4 sm:bottom-6 sm:px-8">
         {toast && (
           <p
             role="status"

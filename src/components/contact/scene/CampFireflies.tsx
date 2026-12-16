@@ -309,21 +309,35 @@ interface AmbientFireflySpec {
   phase: number;
 }
 
-const AMBIENT_FIREFLIES: AmbientFireflySpec[] = [
-  { leftPct: 16, bottomPct: 68, sizePx: 6, freqX: 0.0007, freqY: 0.001, phase: 0.4 },
-  { leftPct: 38, bottomPct: 44, sizePx: 5, freqX: 0.0009, freqY: 0.0007, phase: 1.9 },
-  { leftPct: 62, bottomPct: 76, sizePx: 7, freqX: 0.0006, freqY: 0.00085, phase: 3.1 },
-  { leftPct: 78, bottomPct: 34, sizePx: 5, freqX: 0.00085, freqY: 0.00075, phase: 4.7 },
-  { leftPct: 48, bottomPct: 18, sizePx: 6, freqX: 0.00075, freqY: 0.00095, phase: 5.5 },
+const RIGHT_AMBIENT_FIREFLIES: AmbientFireflySpec[] = [
+  { leftPct: 14, bottomPct: 72, sizePx: 6, freqX: 0.0007, freqY: 0.001, phase: 0.4 },
+  { leftPct: 36, bottomPct: 46, sizePx: 5, freqX: 0.0009, freqY: 0.0007, phase: 1.9 },
+  { leftPct: 58, bottomPct: 80, sizePx: 7, freqX: 0.0006, freqY: 0.00085, phase: 3.1 },
+  { leftPct: 76, bottomPct: 36, sizePx: 5, freqX: 0.00085, freqY: 0.00075, phase: 4.7 },
+  { leftPct: 46, bottomPct: 20, sizePx: 6, freqX: 0.00075, freqY: 0.00095, phase: 5.5 },
+  { leftPct: 86, bottomPct: 62, sizePx: 4, freqX: 0.00065, freqY: 0.0009, phase: 2.6 },
+  { leftPct: 24, bottomPct: 26, sizePx: 5, freqX: 0.0008, freqY: 0.00065, phase: 0.9 },
+];
+
+const LEFT_AMBIENT_FIREFLIES: AmbientFireflySpec[] = [
+  { leftPct: 18, bottomPct: 76, sizePx: 5, freqX: 0.00082, freqY: 0.00068, phase: 1.1 },
+  { leftPct: 42, bottomPct: 58, sizePx: 6, freqX: 0.00064, freqY: 0.00092, phase: 2.7 },
+  { leftPct: 66, bottomPct: 70, sizePx: 5, freqX: 0.00078, freqY: 0.0008, phase: 4.2 },
+  { leftPct: 28, bottomPct: 34, sizePx: 7, freqX: 0.00068, freqY: 0.00088, phase: 5.9 },
+  { leftPct: 54, bottomPct: 24, sizePx: 4, freqX: 0.00092, freqY: 0.00072, phase: 0.6 },
+  { leftPct: 78, bottomPct: 44, sizePx: 6, freqX: 0.00072, freqY: 0.00096, phase: 3.5 },
 ];
 
 export function AmbientFireflies({
   active,
   reduced,
+  side = "right",
 }: {
   active: boolean;
   reduced: boolean;
+  side?: "left" | "right";
 }) {
+  const specs = side === "left" ? LEFT_AMBIENT_FIREFLIES : RIGHT_AMBIENT_FIREFLIES;
   const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
@@ -338,8 +352,8 @@ export function AmbientFireflies({
 
     let rafId = 0;
     const loop = (now: number) => {
-      for (let i = 0; i < AMBIENT_FIREFLIES.length; i++) {
-        const dot = AMBIENT_FIREFLIES[i];
+      for (let i = 0; i < specs.length; i++) {
+        const dot = specs[i];
         const el = dotRefs.current[i];
         if (!el) continue;
         const dx = Math.sin(now * dot.freqX + dot.phase) * 14;
@@ -353,14 +367,14 @@ export function AmbientFireflies({
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [active, reduced]);
+  }, [active, reduced, specs]);
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none relative h-full w-full"
     >
-      {AMBIENT_FIREFLIES.map((dot, idx) => (
+      {specs.map((dot, idx) => (
         <span
           key={idx}
           ref={(el) => {

@@ -13,6 +13,8 @@ interface UseCampParallaxOptions {
   reduced: boolean;
   /** Layer depth multipliers in order: [sky, farForest, campGround, foreground] */
   depths?: readonly [number, number, number, number];
+  /** Optional per-layer Y-axis lock so bottom-anchored stages don't lift or clip */
+  lockY?: readonly [boolean, boolean, boolean, boolean];
 }
 
 interface UseCampParallaxReturn {
@@ -32,6 +34,13 @@ const DEFAULT_DEPTHS: readonly [number, number, number, number] = [
   0.22, 0.48, 0.85, 1.3,
 ];
 
+const DEFAULT_LOCK_Y: readonly [boolean, boolean, boolean, boolean] = [
+  false,
+  false,
+  false,
+  false,
+];
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
@@ -45,6 +54,7 @@ export function useCampParallax({
   active,
   reduced,
   depths = DEFAULT_DEPTHS,
+  lockY = DEFAULT_LOCK_Y,
 }: UseCampParallaxOptions): UseCampParallaxReturn {
   const skyRef = useRef<HTMLDivElement>(null);
   const forestRef = useRef<HTMLDivElement>(null);
@@ -58,6 +68,7 @@ export function useCampParallax({
   const isTouchDeviceRef = useRef(false);
 
   const [d0, d1, d2, d3] = depths;
+  const [ly0, ly1, ly2, ly3] = lockY;
 
   useEffect(() => {
     const layers = [
@@ -113,6 +124,7 @@ export function useCampParallax({
 
     let rafId = 0;
     const layerDepths = [d0, d1, d2, d3];
+    const layerLockY = [ly0, ly1, ly2, ly3];
 
     const tick = (now: number) => {
       const idle =
@@ -134,7 +146,7 @@ export function useCampParallax({
         if (!el) continue;
         const depth = layerDepths[i];
         const tx = -(cur.x * maxShiftX * depth);
-        const ty = -(cur.y * maxShiftY * depth);
+        const ty = layerLockY[i] ? 0 : -(cur.y * maxShiftY * depth);
         el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
       }
 
@@ -150,7 +162,7 @@ export function useCampParallax({
       document.removeEventListener("mouseleave", handlePointerLeave);
       window.removeEventListener("blur", handlePointerLeave);
     };
-  }, [active, reduced, d0, d1, d2, d3]);
+  }, [active, reduced, d0, d1, d2, d3, ly0, ly1, ly2, ly3]);
 
   return {
     layerRefs: [skyRef, forestRef, campRef, foregroundRef] as const,

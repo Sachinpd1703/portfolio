@@ -24,6 +24,8 @@ interface CampfireProps {
   reduced: boolean;
   smoothedNormRef: RefObject<CampPoint>;
   onToggle: () => void;
+  /** Set false when campfire wood logs are already baked into Master-Frame.svg */
+  showWood?: boolean;
 }
 
 const FLAME_SCALE: Record<FireIntensity, number> = {
@@ -47,6 +49,7 @@ export function Campfire({
   reduced,
   smoothedNormRef,
   onToggle,
+  showWood = true,
 }: CampfireProps) {
   const rawId = useId().replace(/:/g, "");
   const filterId = `camp-flame-warp-${rawId}`;
@@ -243,15 +246,19 @@ export function Campfire({
         </div>
       </div>
 
-      {/* Crossed campfire wood logs asset */}
-      <Image
-        src="/camp/camp-fire-wood.svg"
-        alt=""
-        width={1196}
-        height={448}
-        unoptimized
-        className="relative z-10 block h-auto w-full drop-shadow-[0_6px_12px_rgba(4,7,22,0.75)]"
-      />
+      {/* Crossed campfire wood logs asset (or transparent spacer when baked into Master-Frame) */}
+      {showWood ? (
+        <Image
+          src="/camp/camp-fire-wood.svg"
+          alt=""
+          width={1196}
+          height={448}
+          unoptimized
+          className="relative z-10 block h-auto w-full drop-shadow-[0_6px_12px_rgba(4,7,22,0.75)]"
+        />
+      ) : (
+        <div aria-hidden="true" className="relative z-10 aspect-[1196/448] w-full" />
+      )}
     </button>
   );
 }

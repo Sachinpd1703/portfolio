@@ -139,7 +139,7 @@ export function ContactFormCard({
             className="min-h-5 text-center text-xs text-indigo-100/85 sm:text-sm"
           >
             {status === "sent" &&
-              "Sent! Watch your lantern float up into the stars."}
+              "Sent!"}
             {status === "error" &&
               "Something went wrong. Please try again in a moment."}
           </p>

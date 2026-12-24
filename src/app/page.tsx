@@ -5,20 +5,24 @@ import Hero from "@/components/hero/Hero";
 import About from "@/components/about/About";
 import Project from "@/components/projects/Projects";
 import Contact from "@/components/contact/Contact";
-import Footer from "@/components/footer/Footer";
-import ContactScene from "@/components/contact-demo/ContactScene";
+import { PortfolioAssetsProvider } from "@/components/providers/PortfolioAssetsProvider";
+import { getPublicPortfolioAssets } from "@/lib/portfolioAssets";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const assets = await getPublicPortfolioAssets();
+
   return (
-    <main className="relative">
-      <PixelTransition />
-      <Navbar />
-      <Hero />
-      <About />
-      <Project />
-      <Contact />
-      {/* <Footer /> */}
-      {/* <ContactScene /> */}
-    </main>
+    <PortfolioAssetsProvider initialAssets={assets}>
+      <main className="relative">
+        <PixelTransition />
+        <Navbar />
+        <Hero />
+        <About />
+        <Project />
+        <Contact />
+      </main>
+    </PortfolioAssetsProvider>
   );
 }

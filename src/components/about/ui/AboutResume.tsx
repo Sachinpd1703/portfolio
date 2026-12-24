@@ -4,32 +4,13 @@ import { useState, useRef } from "react";
 import { Capriola } from "next/font/google";
 import { Download, ExternalLink, Briefcase, GraduationCap, ChevronDown } from "lucide-react";
 import { useLiquidGlass } from "@/hooks/useLiquidGlass";
+import { usePortfolioAssets } from "@/components/providers/PortfolioAssetsProvider";
 import type { AboutResumeProps } from "../types/about.types";
 
 const capriola = Capriola({
   weight: "400",
   subsets: ["latin"],
 });
-
-const skills = [
-  "Java",
-  "Python",
-  "Data Structure and Algorithum",
-  "Next.js",
-  "TypeScript",
-  "PostgreSQL",
-  "Prisma",
-  "Tailwind CSS",
-];
-
-const fullSkillsList = [
-  { category: "Languages", items: ["Java", "Python", "JavaScript", "TypeScript", "C"] },
-  { category: "Web Dev", items: ["React.js", "Next.js", "Node.js", "REST APIs", "Tailwind CSS"] },
-  { category: "CS Core", items: ["DSA", "OOP", "DBMS", "OS", "System Design"] },
-  { category: "Databases", items: ["PostgreSQL", "MySQL", "MongoDB", "Prisma"] },
-  { category: "Tools", items: ["Git", "GitHub Actions", "CI/CD", "VS Code"] },
-  { category: "Methods", items: ["Agile", "SDLC"] },
-];
 
 export default function AboutResume({
   rootRef,
@@ -45,6 +26,11 @@ export default function AboutResume({
     saturate: 1.8,    // high saturation boost
     fallbackBlur: 20, // robust fallback for Firefox/Safari
   }, panelRef);
+
+  const { resumeUrl, resumeContent } = usePortfolioAssets();
+  const skills = resumeContent.highlightSkills;
+  const fullSkillsList = resumeContent.fullSkills;
+  const primaryExp = resumeContent.experience[0];
 
   const [expandedCard, setExpandedCard] = useState<'experience' | 'skills' | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -95,15 +81,12 @@ export default function AboutResume({
             </h2>
 
             <p className="max-w-md text-base leading-relaxed text-blue-100 mb-12">
-              Computer Science undergraduate with freelance experience building
-              scalable, full-stack web applications. Seeking a Software
-              Engineering Internship to contribute to ambitious production
-              systems.
+              {resumeContent.summary}
             </p>
 
             <div className="flex flex-wrap gap-5 mt-auto">
               <a
-                href="/Sachin_Prasad.pdf"
+                href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 rounded-full border border-white/25 bg-[#223a6a9c] px-7 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#2d426c] hover:scale-105"
@@ -111,7 +94,7 @@ export default function AboutResume({
                 Open Resume <ExternalLink className="h-[18px] w-[18px]" />
               </a>
               <a
-                href="/Sachin_Prasad.pdf"
+                href={resumeUrl}
                 download="Sachin_Prasad_Resume.pdf"
                 className="flex items-center gap-3 rounded-full border border-white/25 bg-[#223a6a9c] px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-[#2d426c] hover:scale-105"
               >
@@ -161,8 +144,10 @@ export default function AboutResume({
                     <Briefcase className="h-7 w-7 text-[#ffffff]" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white">Freelance Full-Stack Developer</h3>
-                    <p className="mt-1 text-sm text-blue-200/70">08/2025 – 02/2026 | Suggapanchhi</p>
+                    <h3 className="text-base font-bold text-white">{primaryExp?.role ?? "Freelance Full-Stack Developer"}</h3>
+                    <p className="mt-1 text-sm text-blue-200/70">
+                      {primaryExp ? `${primaryExp.period} | ${primaryExp.company}` : "08/2025 – 02/2026 | Suggapanchhi"}
+                    </p>
                   </div>
                 </div>
                 <ChevronDown className={`h-5 w-5 text-white/50 transition-transform duration-500 ${expandedCard === 'experience' ? 'rotate-180 opacity-0 hidden md:block' : 'rotate-0 opacity-100 hidden md:block'}`} />
@@ -173,10 +158,9 @@ export default function AboutResume({
                 ${expandedCard === 'experience' ? 'opacity-100 mt-6' : 'opacity-0 mt-0 hidden'}`}
               >
                 <ul className="list-disc list-outside ml-4 text-sm text-blue-100 space-y-3 leading-relaxed">
-                  <li>Developed full-stack business management application to digitize inventory and billing.</li>
-                  <li>Engineered secure RESTful APIs integrated with Role-Based Access Control (RBAC) middleware.</li>
-                  <li>Optimized PostgreSQL database schema with Prisma ORM for performance.</li>
-                  <li>Reduced dashboard load time by 40% through parallel API fetching.</li>
+                  {(primaryExp?.bullets ?? []).map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
                 </ul>
               </div>
             </div>

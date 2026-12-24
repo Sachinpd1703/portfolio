@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import Lenis, { type ScrollToOptions } from "lenis";
+import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 
@@ -126,6 +127,8 @@ export default function ScrollProvider({
   const pixelTlRef = useRef<gsap.core.Timeline | null>(null);
   const pixelUncoverTweenRef = useRef<gsap.core.Tween | null>(null);
 
+  const pathname = usePathname();
+  const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
   const isReducedMotion = Boolean(useReducedMotion());
 
   const setSplashLocked = useCallback((locked: boolean) => {
@@ -175,7 +178,7 @@ export default function ScrollProvider({
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || isAdminRoute) return;
 
     const instance = new Lenis({
       duration: 0.85,
@@ -273,7 +276,7 @@ export default function ScrollProvider({
       lenisRef.current = null;
       setLenis(null);
     };
-  }, [isReducedMotion, setActiveZone]);
+  }, [isAdminRoute, isReducedMotion, setActiveZone]);
 
   useEffect(() => {
     if (!lenis) return;

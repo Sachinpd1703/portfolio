@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import { useScrollContext } from "@/components/providers/ScrollProvider";
 import { ScrollTrigger } from "@/lib/gsap";
@@ -49,6 +50,8 @@ function SplashContent({ onEnter }: { onEnter: () => void }) {
 }
 
 export default function DevelopmentSplash() {
+  const pathname = usePathname();
+  const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
   const { lenis, setSplashLocked } = useScrollContext();
   const shieldRef = useRef<HTMLDivElement>(null);
 
@@ -58,6 +61,12 @@ export default function DevelopmentSplash() {
   const [hasExited, setHasExited] = useState(false);
 
   useEffect(() => {
+    if (isAdminRoute) {
+      document.documentElement.classList.remove("splash-active");
+      setSplashLocked(false);
+      return;
+    }
+
     const checkVisit = () => {
       const TEN_MINUTES = 10 * 60 * 1000;
       let shouldShow = true;
@@ -91,7 +100,7 @@ export default function DevelopmentSplash() {
     };
 
     checkVisit();
-  }, [setSplashLocked]);
+  }, [isAdminRoute, setSplashLocked]);
 
   const handleEnter = useCallback(() => {
     try {
@@ -113,7 +122,7 @@ export default function DevelopmentSplash() {
   }, [lenis, setSplashLocked]);
 
   useEffect(() => {
-    if (!isVisible || !isInitialized) return;
+    if (isAdminRoute || !isVisible || !isInitialized) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -123,9 +132,9 @@ export default function DevelopmentSplash() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isVisible, isInitialized, handleEnter]);
+  }, [isAdminRoute, isVisible, isInitialized, handleEnter]);
 
-  if (hasExited) return null;
+  if (isAdminRoute || hasExited) return null;
 
   return (
     <AnimatePresence

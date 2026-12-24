@@ -23,17 +23,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               (function() {
                 let shouldShow = true;
                 try {
-                  const visitData = localStorage.getItem("devSplashData");
-                  const TEN_MINUTES = 10 * 60 * 1000;
-                  if (visitData) {
-                    const parsed = JSON.parse(visitData);
-                    if (
-                      parsed &&
-                      typeof parsed.timestamp === "number" &&
-                      Number.isFinite(parsed.timestamp) &&
-                      Date.now() - parsed.timestamp <= TEN_MINUTES
-                    ) {
-                      shouldShow = false;
+                  if (window.location.pathname.startsWith('/admin')) {
+                    shouldShow = false;
+                  } else {
+                    const visitData = localStorage.getItem("devSplashData");
+                    const TEN_MINUTES = 10 * 60 * 1000;
+                    if (visitData) {
+                      const parsed = JSON.parse(visitData);
+                      if (
+                        parsed &&
+                        typeof parsed.timestamp === "number" &&
+                        Number.isFinite(parsed.timestamp) &&
+                        Date.now() - parsed.timestamp <= TEN_MINUTES
+                      ) {
+                        shouldShow = false;
+                      }
                     }
                   }
                 } catch (e) {}

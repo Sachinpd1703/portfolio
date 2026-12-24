@@ -72,6 +72,8 @@ export const DEFAULT_RESUME_CONTENT: ResumeContentData = {
 };
 
 export const MEDIA_SLOTS = [
+  { key: "profile_photo", label: "Admin Profile Photo (Sidebar & Top Bar)", accept: "image/*" },
+  { key: "about_mini_avatar", label: "About Floating Menu Mini Avatar", accept: "image/*" },
   { key: "intro_video", label: "Intro Video (About Video)", accept: "video/*" },
   { key: "about_avatar", label: "About Avatar (About Split)", accept: "image/*" },
   { key: "project_1", label: "Project 1 Media (FocusFlow)", accept: "image/*,video/*" },

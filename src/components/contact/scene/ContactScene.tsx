@@ -240,22 +240,19 @@ export default function ContactScene() {
     setIsBursting(true);
 
     try {
-      const endpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT;
-      if (endpoint) {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: data.get("name"),
-            email: data.get("email"),
-            message,
-          }),
-        });
-        if (!res.ok) throw new Error("Contact submission failed");
-      } else {
-        // Simulated delivery delay until a backend/Formspree endpoint is configured
-        await new Promise((resolve) => window.setTimeout(resolve, 450));
-      }
+      const endpoint =
+        process.env.NEXT_PUBLIC_CONTACT_ENDPOINT ?? "/api/contact";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.get("name"),
+          email: data.get("email"),
+          message,
+          website: data.get("website"),
+        }),
+      });
+      if (!res.ok) throw new Error("Contact submission failed");
 
       form.reset();
       setMessage("");

@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { Capriola } from "next/font/google";
 import aboutAvatar from "@/assets/about-avatar.png";
+import { usePortfolioAssets } from "@/components/providers/PortfolioAssetsProvider";
 import type { AboutSplitProps } from "../types/about.types";
 
 const capriola = Capriola({
@@ -15,6 +16,9 @@ export default function AboutSplit({
   avatarRef,
   rightRef,
 }: AboutSplitProps) {
+  const { mediaBySlot } = usePortfolioAssets();
+  const avatarSrc = mediaBySlot.about_avatar?.url ?? aboutAvatar;
+
   return (
     <div
       ref={rootRef}
@@ -42,7 +46,7 @@ export default function AboutSplit({
       >
         <div className="relative h-[360px] w-[270px] md:h-[500px] md:w-[380px]">
           <Image
-            src={aboutAvatar}
+            src={avatarSrc}
             alt="Sachin - Designer and Coder"
             fill
             priority

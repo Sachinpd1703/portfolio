@@ -5,6 +5,7 @@ import Image from "next/image";
 import { CircleUserRound, FileText, PlayCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import aboutMiniAvatar from "@/assets/about-mini-avtar.jpeg";
+import { usePortfolioAssets } from "@/components/providers/PortfolioAssetsProvider";
 import { useLiquidGlass } from "@/hooks/useLiquidGlass";
 import type {
   AboutFloatingMenuProps,
@@ -26,6 +27,8 @@ export default function AboutFloatingMenu({
   isVisible,
   setActivePersonality,
 }: AboutFloatingMenuProps) {
+  const { mediaBySlot } = usePortfolioAssets();
+  const miniAvatarUrl = mediaBySlot.about_mini_avatar?.url;
   const [isExpanded, setIsExpanded] = useState(false);
   const [prevIsVisible, setPrevIsVisible] = useState(isVisible);
   const closeTimerRef = useRef<number | null>(null);
@@ -153,13 +156,22 @@ export default function AboutFloatingMenu({
         }}
       >
         <span className="relative block h-11 w-11 overflow-hidden rounded-full border border-cyan-100/50 shadow-[0_0_22px_rgba(103,232,249,0.5)]">
-          <Image
-            src={aboutMiniAvatar}
-            alt="About menu avatar"
-            fill
-            sizes="44px"
-            className="animate-spin object-cover [animation-duration:6s] motion-reduce:animate-none"
-          />
+          {miniAvatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={miniAvatarUrl}
+              alt="About menu avatar"
+              className="h-full w-full animate-spin object-cover [animation-duration:6s] motion-reduce:animate-none"
+            />
+          ) : (
+            <Image
+              src={aboutMiniAvatar}
+              alt="About menu avatar"
+              fill
+              sizes="44px"
+              className="animate-spin object-cover [animation-duration:6s] motion-reduce:animate-none"
+            />
+          )}
         </span>
       </button>
 

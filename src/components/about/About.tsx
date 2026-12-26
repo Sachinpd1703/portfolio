@@ -300,7 +300,7 @@ export default function About() {
       className="noise relative z-30 flex h-auto min-h-screen items-center justify-center overflow-x-hidden bg-[#0f2854] md:motion-safe:h-screen md:motion-safe:overflow-hidden"
     >
       <BackgroundAbout />
-      <HeroClouds baseY={-500} />
+      <HeroClouds placement="top" active={isMenuVisible} />
       {renderPersonality()}
       <AboutFloatingMenu
         activePersonality={activePersonality}

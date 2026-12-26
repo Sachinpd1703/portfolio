@@ -30,6 +30,7 @@ function randomDrift() {
 
 export function useEyeTracking(
   containerRef: RefObject<HTMLElement | null>,
+  active = true,
 ): EyeTrackingMotion {
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
@@ -52,7 +53,12 @@ export function useEyeTracking(
   }, [rawX, rawY]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !containerRef.current || isCoarsePointer()) {
+    if (
+      typeof window === "undefined" ||
+      !active ||
+      !containerRef.current ||
+      isCoarsePointer()
+    ) {
       rawX.set(0);
       rawY.set(0);
       return;
@@ -123,7 +129,7 @@ export function useEyeTracking(
     const handlePointerLeave = () => setCenterAfterDelay();
     const handleWindowBlur = () => setCenterAfterDelay();
 
-    window.addEventListener("pointermove", updateFromPointer);
+    window.addEventListener("pointermove", updateFromPointer, { passive: true });
     window.addEventListener("pointerleave", handlePointerLeave);
     window.addEventListener("blur", handleWindowBlur);
 
@@ -142,7 +148,7 @@ export function useEyeTracking(
       window.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("blur", handleWindowBlur);
     };
-  }, [containerRef, rawX, rawY, applyMotionValues]);
+  }, [active, containerRef, rawX, rawY, applyMotionValues]);
 
   return {
     x,

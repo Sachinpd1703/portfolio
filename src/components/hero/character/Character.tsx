@@ -14,10 +14,12 @@ type CharacterProps = {
   left?: string;
   top?: string;
   width?: string;
+  maxWidth?: string;
   minWidth?: string;
   translateX?: string;
   translateY?: string;
   scale?: number;
+  active?: boolean;
 };
 
 function resolveHoverExpression(event: React.PointerEvent<HTMLDivElement>) {
@@ -35,20 +37,22 @@ export default function Character({
   expression = "idle",
   className = "",
   left = "50%",
-  top = "60%",
-  width = "min(52vw,210px)",
-  minWidth = "160px",
+  top = "62%",
+  width = "clamp(300px, 44vw, 660px)",
+  maxWidth = "78vh",
+  minWidth = "260px",
   translateX = "-50%",
   translateY = "-50%",
-  scale = 3,
+  scale = 1,
+  active = true,
 }: CharacterProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoverExpression, setHoverExpression] = useState<Expression | null>(
     null,
   );
   const motionConfig = useCharacterMotion();
-  const pupils = useEyeTracking(containerRef);
-  const blink = useBlink();
+  const pupils = useEyeTracking(containerRef, active);
+  const blink = useBlink(undefined, active);
   const activeExpression = hoverExpression ?? expression;
 
   const stageStyle = useMemo(
@@ -63,8 +67,12 @@ export default function Character({
     left,
     top,
     width,
+    maxWidth,
     minWidth,
-    transform: `translate(${translateX}, ${translateY}) scale(${scale})`,
+    transform:
+      scale === 1
+        ? `translate(${translateX}, ${translateY})`
+        : `translate(${translateX}, ${translateY}) scale(${scale})`,
     transformOrigin: "center",
   };
 

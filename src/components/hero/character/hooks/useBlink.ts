@@ -31,7 +31,7 @@ function randomBetween(min: number, max: number) {
   return min + Math.random() * (max - min);
 }
 
-export function useBlink(overrides?: BlinkConfig): BlinkState {
+export function useBlink(overrides?: BlinkConfig, active = true): BlinkState {
   const cfg = { ...BLINK_CONFIG, ...overrides };
 
   const [blinkState, setBlinkState] = useState<BlinkState>({
@@ -41,6 +41,10 @@ export function useBlink(overrides?: BlinkConfig): BlinkState {
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
+    if (!active) {
+      return;
+    }
+
     const timers = timersRef.current;
 
     const setBothEyes = (frame: BlinkFrame) => {
@@ -80,7 +84,7 @@ export function useBlink(overrides?: BlinkConfig): BlinkState {
       timersRef.current = [];
     };
   // Re-run only if numeric config values actually change.
-  }, [cfg.minDelayMs, cfg.maxDelayMs, cfg.minCloseMs, cfg.maxCloseMs]);
+  }, [active, cfg.minDelayMs, cfg.maxDelayMs, cfg.minCloseMs, cfg.maxCloseMs]);
 
-  return blinkState;
+  return active ? blinkState : { left: "open", right: "open" };
 }

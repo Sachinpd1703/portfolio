@@ -1,7 +1,7 @@
 // src/components/hero/Hero.tsx
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useScrollContext } from "@/components/providers/ScrollProvider";
@@ -14,6 +14,7 @@ import BackgroundClouds from "./clouds/BackgroundClouds";
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
+  const [isActive, setIsActive] = useState(true);
   const {
     activeZoneRef,
     isProgrammaticNavRef,
@@ -23,6 +24,18 @@ export default function Hero() {
     setActiveZone,
     snapWithCooldown,
   } = useScrollContext();
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => setIsActive(entry.isIntersecting),
+      { threshold: 0.02 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -122,10 +135,17 @@ export default function Hero() {
           'fixed inset-0' handles full screen coverage more reliably than h-screen w-full.
       */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 z-10 h-[min(70vw,680px)] w-[min(70vw,680px)] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(34, 211, 238, 0.20) 0%, rgba(34, 211, 238, 0.06) 42%, transparent 72%)",
+          }}
+        />
         <HeroBackground />
-        <HeroParticles />
-        <BackgroundClouds />
+        <HeroParticles active={isActive} />
+        <BackgroundClouds active={isActive} />
 
         {/* BIG BACKGROUND TYPOGRAPHY */}
         <div className="pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2 overflow-hidden select-none">
@@ -141,7 +161,7 @@ export default function Hero() {
 
         {/* Character */}
         <div className="relative z-20 flex h-full w-full items-center justify-center overflow-hidden">
-          <HeroCharacter />
+          <HeroCharacter active={isActive} />
         </div>
 
         {/* Left Content (Behind clouds) */}
@@ -153,7 +173,7 @@ export default function Hero() {
       </div>
 
       {/* LAYER 2: SCROLLING FOREGROUND CLOUDS */}
-      <HeroClouds />
+      <HeroClouds placement="bottom" active={isActive} />
 
       {/* LAYER 3: FRONT FROZEN LAYER
           'fixed inset-0' ensures right content stays on top of the clouds (z-10).
